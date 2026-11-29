@@ -1,0 +1,68 @@
+node_modules/
+dist/
+build/
+
+.expo/
+.wrangler/
+
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+
+*.log
+
+.env
+.env.*
+!.env.example
+
+desktop.ini
+.DS_Store
+
+.vscode/
+.trae/
+*.code-workspace
+tmp-ocr-debug*.js
+tmp-ocr-debug*.json
+
+coverage/
+client/coverage/
+mobile/coverage/
+server/coverage/
+
+exports/
+Rubbish/
+
+reestr/
+reestrtz2024.zip
+
+*.bak
+*.tmp
+test.txt
+telegram-bot/jest-results.json
+
+# Android SDK
+android-sdk/
+
+# Build artifacts
+*.apk
+*.aab
+*.bundle
+mobile/android/app/build/
+
+# Gradle
+.gradle/
+**/.gradle/
+local.properties
+mobile/android/local.properties
+
+# Tools
+tools/
+
+# Templates
+_rn_template/
+
+# Large registry CSV (import-only)
+reestrtz31.12.2025.legkovi.min.csv
