@@ -202,6 +202,16 @@ const ServiceRecordDetails = ({ isNew = false }) => {
       [name]: value
     }));
   };
+  const handleVehicleChange = (e) => {
+    const selectedVin = e.target.value;
+    const selectedVeh = vehicles.find((v) => v.vin === selectedVin);
+    setFormData((prev) => ({
+      ...prev,
+      vehicle_vin: selectedVin,
+      mileage: selectedVeh?.mileage !== undefined && selectedVeh?.mileage !== null ? selectedVeh.mileage : prev.mileage
+    }));
+  };
+
 
   const handleDateChange = (date) => {
     setFormData((prev) => ({
@@ -307,7 +317,7 @@ const ServiceRecordDetails = ({ isNew = false }) => {
                         ? formData.vehicle_vin
                         : ''
                   }
-                  onChange={handleChange}
+                  onChange={handleVehicleChange}
                   label={t('vehicle.title')}
                   disabled={!isNewRecord}
                   error={
