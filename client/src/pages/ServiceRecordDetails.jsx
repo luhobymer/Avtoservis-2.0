@@ -344,14 +344,24 @@ const ServiceRecordDetails = ({ isNew = false }) => {
             </Grid>
             
             <Grid item xs={12} sm={6}>
-              <TextField
-                required
-                fullWidth
-                label={t('serviceRecord.serviceType')}
-                name="serviceType"
-                value={formData.serviceType}
-                onChange={handleChange}
-              />
+              <FormControl fullWidth required>
+                <InputLabel id="service-type-label">{t('serviceRecord.serviceType', 'Тип обслуговування')}</InputLabel>
+                <Select
+                  labelId="service-type-label"
+                  name="serviceType"
+                  value={formData.serviceType}
+                  label={t('serviceRecord.serviceType', 'Тип обслуговування')}
+                  onChange={handleChange}
+                >
+                  <MenuItem value="Технічне обслуговування (ТО)">{t('serviceTypes.maintenance', 'Технічне обслуговування (ТО)')}</MenuItem>
+                  <MenuItem value="Ремонт">{t('serviceTypes.repair', 'Ремонт')}</MenuItem>
+                  <MenuItem value="Діагностика">{t('serviceTypes.diagnostics', 'Діагностика')}</MenuItem>
+                  <MenuItem value="Заміна мастила та фільтрів">{t('serviceTypes.oil_change', 'Заміна мастила та фільтрів')}</MenuItem>
+                  <MenuItem value="Гальмівна система">{t('serviceTypes.brakes', 'Гальмівна система')}</MenuItem>
+                  <MenuItem value="Ходова частина">{t('serviceTypes.suspension', 'Ходова частина')}</MenuItem>
+                  <MenuItem value="Інше">{t('serviceTypes.other', 'Інше')}</MenuItem>
+                </Select>
+              </FormControl>
             </Grid>
             
             <Grid item xs={12} sm={6}>
