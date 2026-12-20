@@ -369,13 +369,7 @@ const Appointments = () => {
                 <TableRow 
                   key={appointment.id} 
                   hover 
-                  onClick={() => {
-                     // We can navigate, but we need to ensure we don't interfere with button clicks
-                     // However, MUI TableRow onClick is fine if buttons stopPropagation.
-                     // Or just navigate.
-                     // But wait, the edit button is also a Link.
-                     // Let's use useNavigate.
-                  }}
+                  onClick={() => navigate(`/appointments/${appointment.id}`)}
                   sx={{ cursor: 'pointer' }}
                 >
                   <TableCell component="th" scope="row" onClick={() => navigate(`/appointments/${appointment.id}`)}>

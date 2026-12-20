@@ -77,8 +77,6 @@ const Profile = () => {
 
   useEffect(() => {
     if (user) {
-      console.log('[Profile] User data from context:', user);
-
       // Додаємо підтримку різних форматів даних
       const userName = user.firstName || user.first_name || user.name || user.full_name || user.username || '';
       const userLastName = user.lastName || user.last_name || '';
@@ -98,16 +96,6 @@ const Profile = () => {
         email: userEmail,
         phone: userPhone
       }));
-
-      console.log('[Profile] Form data set:', {
-        name: userName,
-        lastName: userLastName,
-        patronymic: userPatronymic,
-        region: userRegion,
-        city: userCity,
-        email: userEmail,
-        phone: userPhone
-      });
     }
   }, [user]);
 

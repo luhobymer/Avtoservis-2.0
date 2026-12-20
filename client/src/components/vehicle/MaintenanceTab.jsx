@@ -23,6 +23,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import WarningIcon from '@mui/icons-material/Warning';
+import { toast } from 'react-toastify';
 import ErrorIcon from '@mui/icons-material/Error';
 import { resolveUrl } from '../../config/api';
 
@@ -145,7 +146,7 @@ const MaintenanceTab = ({ vin }) => {
       setDialogOpen(false);
       fetchSchedule();
     } catch (err) {
-      alert(t('errors.saveFailed', 'Помилка збереження'));
+      toast.error(t('errors.saveFailed', 'Помилка збереження'));
     }
   };
 
@@ -155,7 +156,7 @@ const MaintenanceTab = ({ vin }) => {
       await fetchJson(`/api/maintenance/${id}`, { method: 'DELETE' });
       setItems(items.filter(i => i.id !== id));
     } catch (err) {
-      alert('Error deleting');
+      toast.error(t('errors.deleteFailed', 'Помилка видалення'));
     }
   };
 

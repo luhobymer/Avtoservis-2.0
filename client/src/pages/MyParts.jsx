@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/useAuth';
+import { toast } from 'react-toastify';
 import * as vehiclePartsDao from '../api/dao/vehiclePartsDao';
 import * as vehiclesDao from '../api/dao/vehiclesDao';
 import {
@@ -160,7 +161,7 @@ const MyParts = () => {
 
   const handleSaveParsedParts = async () => {
     if (!selectedVehicleVin) {
-      alert(t('parts.selectVehicleRequired', 'Будь ласка, оберіть автомобіль'));
+      toast.error(t('parts.selectVehicleRequired', 'Будь ласка, оберіть автомобіль'));
       return;
     }
 
@@ -186,10 +187,10 @@ const MyParts = () => {
         setPreviewUrl('');
       }
       fetchParts(); // Refresh list
-      alert(t('common.saved', 'Збережено успішно'));
+      toast.success(t('common.saved', 'Збережено успішно'));
     } catch (err) {
       console.error('Failed to save parts:', err);
-      alert(t('errors.saveFailed', 'Не вдалося зберегти запчастини: ' + err.message));
+      toast.error(t('errors.saveFailed', 'Не вдалося зберегти запчастини: ' + err.message));
     } finally {
       setSavingParts(false);
     }
@@ -457,78 +458,6 @@ const MyParts = () => {
           </Table>
         </TableContainer>
       )}
-
-      {/* OCR Dialog */}
-      <Dialog open={ocrDialogOpen} onClose={() => setOcrDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle>{t('parts.importFromImage', 'Імпорт з зображення')}</DialogTitle>
-        <DialogContent>
-          <Box sx={{ mb: 2, mt: 1 }}>
-            <FormControl fullWidth sx={{ mb: 2 }}>
-              <InputLabel id="vehicle-select-label">{t('vehicle.title', 'Автомобіль')}</InputLabel>
-              <Select
-                labelId="vehicle-select-label"
-                value={selectedVehicleVin}
-                label={t('vehicle.title', 'Автомобіль')}
-                onChange={(e) => setSelectedVehicleVin(e.target.value)}
-              >
-                {vehicles.map((v) => (
-                  <MenuItem key={v.vin} value={v.vin}>
-                    {v.make} {v.model} ({v.year}) - {v.licensePlate}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            <Button
-              variant="outlined"
-              component="label"
-              startIcon={<CloudUploadIcon />}
-              fullWidth
-              sx={{ height: 100, borderStyle: 'dashed' }}
-            >
-              {t('common.uploadImage', 'Завантажити зображення')}
-              <input type="file" hidden accept="image/*" onChange={handleImageUpload} />
-            </Button>
-          </Box>
-
-          {ocrLoading && <LinearProgress sx={{ mb: 2 }} />}
-
-          {parsedParts.length > 0 && (
-            <TableContainer component={Paper} variant="outlined">
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>{t('parts.name')}</TableCell>
-                    <TableCell>{t('parts.partNumber', 'Артикул')}</TableCell>
-                    <TableCell>{t('parts.price')}</TableCell>
-                    <TableCell>{t('parts.qty')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {parsedParts.map((p, index) => (
-                    <TableRow key={index}>
-                      <TableCell>{p.name}</TableCell>
-                      <TableCell>{p.part_number || '-'}</TableCell>
-                      <TableCell>{p.price}</TableCell>
-                      <TableCell>{p.quantity}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOcrDialogOpen(false)}>{t('common.cancel')}</Button>
-          <Button 
-            onClick={handleSaveParsedParts} 
-            variant="contained" 
-            disabled={parsedParts.length === 0 || savingParts}
-          >
-            {savingParts ? <CircularProgress size={24} /> : t('common.save')}
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Container>
   );
 };

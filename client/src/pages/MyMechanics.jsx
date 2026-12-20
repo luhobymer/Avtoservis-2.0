@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import {
   Container,
   Typography,
@@ -161,7 +162,7 @@ const MyMechanics = () => {
       setSelectedMechanics([]);
       fetchMechanics(); // Reload list
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 

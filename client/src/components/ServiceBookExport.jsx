@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@mui/material';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import { resolveUrl } from '../config/api';
+import { toast } from 'react-toastify';
 
 
 /**
@@ -30,7 +31,7 @@ const ServiceBookExport = ({ records, vehicle }) => {
       records?.[0]?.vin ||
       '';
     if (!vehicleVin) {
-      window.alert(t('serviceRecord.exportError', 'Не вдалося сформувати PDF'));
+      toast.error(t('serviceRecord.exportError', 'Не вдалося сформувати PDF'));
       return;
     }
 
@@ -54,7 +55,7 @@ const ServiceBookExport = ({ records, vehicle }) => {
       } catch (error) {
         void error;
       }
-      window.alert(message);
+      toast.error(message);
       return;
     }
 

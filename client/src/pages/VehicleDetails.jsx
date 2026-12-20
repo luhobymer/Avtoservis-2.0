@@ -506,6 +506,9 @@ const VehicleDetailsContent = () => {
     try {
       const token = localStorage.getItem('auth_token');
 
+      // Generate a random temporary password instead of a hardcoded one
+      const temporaryPassword = Math.random().toString(36).slice(2, 10) + Math.floor(Math.random() * 100);
+
       const registerRes = await fetch(resolveUrl('/api/auth/register'), {
         method: 'POST',
         headers: {
@@ -517,7 +520,7 @@ const VehicleDetailsContent = () => {
           firstName,
           lastName,
           phone: normalizedPhone,
-          password: '12345678',
+          password: temporaryPassword,
           role: 'client'
         })
       });
@@ -568,7 +571,10 @@ const VehicleDetailsContent = () => {
       setSelectedOwnerVehicleIds([]);
       setImportDialogOpen(false);
       setOwnerVehiclesChecked(true);
-      setSnackbar({ open: true, message: t('common.saved', 'Збережено') });
+      setSnackbar({
+        open: true,
+        message: t('clients.createdWithTempPassword', 'Клієнта створено. Тимчасовий пароль для входу: {{password}}', { password: temporaryPassword })
+      });
       setAddClientOpen(false);
     } catch (err) {
       setAddClientError(err?.message || t('common.error', 'Помилка'));

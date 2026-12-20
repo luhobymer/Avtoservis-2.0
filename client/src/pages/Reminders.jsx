@@ -28,6 +28,7 @@ import {
   Switch
 } from '@mui/material';
 import AlarmIcon from '@mui/icons-material/Alarm';
+import { toast } from 'react-toastify';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddAlertIcon from '@mui/icons-material/AddAlert';
 import { useAuth } from '../context/useAuth';
@@ -237,7 +238,7 @@ const Reminders = () => {
 
   const handleSaveReminder = async () => {
     if (!newReminder.title || !newReminder.date) {
-      alert(t('reminders.fillRequired', 'Заповніть обов\'язкові поля'));
+      toast.error(t('reminders.fillRequired', 'Заповніть обов\'язкові поля'));
       return;
     }
 
@@ -258,7 +259,7 @@ const Reminders = () => {
       setEditingReminder(null);
       setNewReminder({ title: '', date: '', vehicleVin: '', type: 'maintenance', priority: 'medium' });
     } catch (err) {
-      alert(err?.message || t('errors.saveFailed', 'Помилка збереження даних'));
+      toast.error(err?.message || t('errors.saveFailed', 'Помилка збереження даних'));
     }
   };
 
@@ -268,7 +269,7 @@ const Reminders = () => {
 
     if (enabled) {
       if (notificationPermission === 'denied') {
-        alert(t('reminders.permissions_denied', 'Дозвіл на сповіщення заблоковано в браузері'));
+        toast.warning(t('reminders.permissions_denied', 'Дозвіл на сповіщення заблоковано в браузері'));
         return;
       }
       if (notificationPermission !== 'granted' && notificationPermission !== 'unsupported') {
@@ -291,7 +292,7 @@ const Reminders = () => {
         setReminders((prev) => (prev || []).map((r) => (r.id === id ? { ...r, __enabled: enabled } : r)));
       }
     } catch (err) {
-      alert(err?.message || t('common.error', 'Помилка'));
+      toast.error(err?.message || t('common.error', 'Помилка'));
     }
   };
 
@@ -300,7 +301,7 @@ const Reminders = () => {
       await remindersApi.remove(id);
       setReminders(reminders.filter(r => r.id !== id));
     } catch (err) {
-      alert(err?.message || t('errors.deleteFailed', 'Помилка видалення'));
+      toast.error(err?.message || t('errors.deleteFailed', 'Помилка видалення'));
     }
   };
 
@@ -312,7 +313,7 @@ const Reminders = () => {
         setReminders((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
       }
     } catch (err) {
-      alert(err?.message || t('errors.saveFailed', 'Помилка збереження даних'));
+      toast.error(err?.message || t('errors.saveFailed', 'Помилка збереження даних'));
     }
   };
 

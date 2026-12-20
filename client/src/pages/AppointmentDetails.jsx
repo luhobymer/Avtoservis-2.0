@@ -3,6 +3,7 @@ import { Alert } from '@mui/material';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/useAuth';
+import { toast } from 'react-toastify';
 import {
   getById as getAppointmentById,
   create as createAppointment,
@@ -781,7 +782,7 @@ const AppointmentDetails = ({ isNew }) => {
 
   const handleConfirmCompletion = async () => {
     if (!completionData.completion_mileage) {
-        alert(t('errors.mileageRequired', 'Будь ласка, вкажіть пробіг'));
+        toast.error(t('errors.mileageRequired', 'Будь ласка, вкажіть пробіг'));
         return;
     }
     try {
@@ -848,7 +849,7 @@ const AppointmentDetails = ({ isNew }) => {
       }));
       
     } catch (err) {
-      alert(t('errors.ocrFailed', 'Не вдалося розпізнати зображення'));
+      toast.error(t('errors.ocrFailed', 'Не вдалося розпізнати зображення'));
     } finally {
       setOcrLoading(false);
     }

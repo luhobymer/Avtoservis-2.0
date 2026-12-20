@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import {
   Container,
   Typography,
@@ -63,6 +64,9 @@ const api = {
       normalizedPhone = `+${normalizedPhone}`;
     }
 
+    // Generate a random temporary password instead of a hardcoded one
+    const temporaryPassword = Math.random().toString(36).slice(2, 10) + Math.floor(Math.random() * 100);
+
     const registerRes = await fetch(resolveUrl('/api/auth/register'), {
       method: 'POST',
       headers: {
@@ -74,7 +78,7 @@ const api = {
         firstName,
         lastName,
         phone: normalizedPhone,
-        password: '12345678',
+        password: temporaryPassword,
         role: 'client'
       })
     });
@@ -123,7 +127,8 @@ const api = {
       name: createdUser.name || `${firstName} ${lastName}`.trim(),
       email: createdUser.email || '',
       phone: createdUser.phone || normalizedPhone,
-      status: 'accepted'
+      status: 'accepted',
+      temporaryPassword
     };
   }
 };
@@ -204,7 +209,7 @@ const MyClients = () => {
       await api.updateStatus(id, status);
       fetchClients();
     } catch (err) {
-      alert(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -234,10 +239,18 @@ const MyClients = () => {
     setAddSaving(true);
     setAddError('');
     try {
-      await api.createClientWithRelationship({ firstName, lastName, phone: cleanedPhone });
+      const created = await api.createClientWithRelationship({ firstName, lastName, phone: cleanedPhone });
       await fetchClients();
       setAddDialogOpen(false);
       setAddForm({ firstName: '', lastName: '', phone: '' });
+      if (created?.temporaryPassword) {
+        toast.success(
+          t('clients.createdWithTempPassword', 'Клієнта створено. Тимчасовий пароль для входу: {{password}}', { password: created.temporaryPassword }),
+          { autoClose: 15000 }
+        );
+      } else {
+        toast.success(t('clients.created', 'Клієнта створено'));
+      }
     } catch (err) {
       setAddError(err?.message || t('common.error', 'Помилка'));
     } finally {

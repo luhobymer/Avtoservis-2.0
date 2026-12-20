@@ -6,6 +6,7 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import i18n from './i18n.js';
 import InstallPrompt from './components/InstallPrompt';
+import ErrorBoundary from './components/ErrorBoundary';
 
 // Layouts
 import MainLayout from './layouts/MainLayout';
@@ -180,6 +181,7 @@ const App = () => {
     <ThemeProvider theme={theme}>
         <CssBaseline />
         <InstallPrompt />
+        <ErrorBoundary>
         <Routes>
           {/* Auth Routes */}
           <Route path="/auth" element={<AuthLayout />}>
@@ -250,6 +252,7 @@ const App = () => {
           {/* Redirect to login if no route matches */}
           <Route path="*" element={<Navigate to="/auth/login" replace />} />
         </Routes>
+        </ErrorBoundary>
         <ToastContainer position="bottom-right" />
       </ThemeProvider>
   );
