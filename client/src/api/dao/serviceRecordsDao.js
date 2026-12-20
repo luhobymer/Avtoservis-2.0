@@ -41,6 +41,20 @@ function normalizeListPayload(payload) {
   return [];
 }
 
+function parseParts(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      void error;
+      return [];
+    }
+  }
+  return [];
+}
+
 function mapServiceRecord(row) {
   const vehicleFromRow = row.vehicle || row.Vehicle || row.vehicles || null;
   const vehicleFromColumns =
@@ -86,7 +100,7 @@ function mapServiceRecord(row) {
     serviceDate: row.service_date || row.serviceDate || row.performed_at || null,
     performedBy: row.performed_by || row.performedBy || '',
     cost: row.cost ?? 0,
-    parts: Array.isArray(row.parts) ? row.parts : [],
+    parts: parseParts(row.parts),
     Vehicle: mappedVehicle,
     vehicles: undefined,
     createdBy: row.user_id || null
@@ -131,7 +145,8 @@ export async function create(payload) {
     mileage: payload.mileage != null ? Number(payload.mileage) : null,
     service_date: payload.service_date ? new Date(payload.service_date).toISOString() : null,
     performed_by: payload.performed_by || payload.performedBy || null,
-    cost: payload.cost != null ? Number(payload.cost) : null
+    cost: payload.cost != null ? Number(payload.cost) : null,
+    ...(payload.parts !== undefined ? { parts: payload.parts } : {})
   };
 
   const created = await requestJson('/api/service-records', {
@@ -154,7 +169,8 @@ export async function update(id, payload) {
     mileage: payload.mileage != null ? Number(payload.mileage) : null,
     service_date: payload.service_date ? new Date(payload.service_date).toISOString() : null,
     performed_by: payload.performed_by || payload.performedBy || null,
-    cost: payload.cost != null ? Number(payload.cost) : null
+    cost: payload.cost != null ? Number(payload.cost) : null,
+    ...(payload.parts !== undefined ? { parts: payload.parts } : {})
   };
 
   await requestJson(`/api/service-records/${id}`, {

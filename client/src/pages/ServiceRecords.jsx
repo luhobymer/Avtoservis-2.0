@@ -239,6 +239,7 @@ const ServiceRecords = ({ vehicleId: vehicleIdProp, ownerId: ownerIdProp, vehicl
             <Button 
               component={Link} 
               to={selectedVehicleVin ? `/service-records/new?vehicle_vin=${encodeURIComponent(selectedVehicleVin)}` : '/service-records/new'}
+              state={{ returnTo: `${location.pathname}?tab=2` }}
               variant="contained" 
               color="primary"
             >
@@ -310,6 +311,7 @@ const ServiceRecords = ({ vehicleId: vehicleIdProp, ownerId: ownerIdProp, vehicl
                             size="small" 
                             component={Link} 
                             to={`/service-records/${record.id}`}
+                            state={{ returnTo: `${location.pathname}?tab=2` }}
                           >
                             {t('common.edit')}
                           </Button>

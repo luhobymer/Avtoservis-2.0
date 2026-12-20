@@ -64,6 +64,9 @@ function mapService(row) {
       row.service_station_id ||
       row.station_id ||
       null,
+    category_id: row.category_id || row.category || null,
+    category_name: row.category_name || row.categoryName || null,
+    category: row.category && typeof row.category === 'object' ? row.category : (row.service_categories || null),
     created_at: row.created_at || null,
     updated_at: row.updated_at || null
   };
