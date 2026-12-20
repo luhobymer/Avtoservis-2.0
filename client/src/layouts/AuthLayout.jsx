@@ -17,7 +17,12 @@ const AuthLayout = () => {
       return <Navigate to="/auth/complete-profile" replace />;
     }
     if (!needsProfileSetup) {
-      return <Navigate to="/" />;
+      const from = location.state?.from;
+      const redirectTo =
+        from && from.pathname && !from.pathname.startsWith('/auth')
+          ? `${from.pathname}${from.search || ''}${from.hash || ''}`
+          : '/';
+      return <Navigate to={redirectTo} replace />;
     }
   }
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { CssBaseline } from '@mui/material';
+import { CssBaseline, Box, CircularProgress } from '@mui/material';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import i18n from './i18n.js';
@@ -53,7 +53,8 @@ const HomePage = () => {
 };
 
 const App = () => {
-  const { isAuthenticated, needsProfileSetup, user } = useAuth();
+  const { isAuthenticated, loading, needsProfileSetup, user } = useAuth();
+  const location = useLocation();
   const [appSettings, setAppSettings] = useState(null);
 
   useEffect(() => {
@@ -195,14 +196,25 @@ const App = () => {
           {/* Protected Routes */}
           <Route
             element={
-              isAuthenticated ? (
+              loading ? (
+                <Box
+                  sx={{
+                    minHeight: '100vh',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <CircularProgress />
+                </Box>
+              ) : isAuthenticated ? (
                 needsProfileSetup ? (
                   <Navigate to="/auth/complete-profile" replace />
                 ) : (
                   <MainLayout />
                 )
               ) : (
-                <Navigate to="/auth/login" />
+                <Navigate to="/auth/login" replace state={{ from: location }} />
               )
             }
           >
