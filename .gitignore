@@ -12,7 +12,12 @@ build/
 *.db-shm
 *.db-wal
 
+logs/
 *.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 .env
 .env.*
@@ -26,6 +31,7 @@ desktop.ini
 *.code-workspace
 tmp-ocr-debug*.js
 tmp-ocr-debug*.json
+.tmp-ocr-debug*.js
 
 coverage/
 client/coverage/

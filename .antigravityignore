@@ -1,0 +1,95 @@
+# Залежності та lock-файли
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Логи
+logs/
+*.log
+*.log.*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+telegram-bot/jest-results.json
+
+# Бази даних, дампи та важкі імпортні файли
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+*.dump
+*.sql.gz
+*.sql.bak
+mysql_export/
+exports/
+reestr/
+reestrtz*.csv
+reestrtz*.zip
+
+# Завантаження користувачів та OCR-моделі
+uploads/
+*.traineddata
+
+# Збірки, кеші та покриття тестів
+dist/
+build/
+web-build/
+.expo/
+.wrangler/
+.gradle/
+**/.gradle/
+.cache/
+.parcel-cache/
+coverage/
+mobile/android/app/build/
+*.tsbuildinfo
+
+# Бінарні артефакти, інструменти, SDK та шаблони
+tools/
+_rn_template/
+android-sdk/
+Rubbish/
+*.apk
+*.aab
+*.bundle
+*.so
+*.exe
+*.zip
+*.tgz
+
+# Тимчасові файли
+*.bak
+*.tmp
+*.swp
+*.swo
+tmp-ocr-debug*.js
+tmp-ocr-debug*.json
+.tmp-ocr-debug*.js
+test.txt
+
+# Секрети, ключі та локальні конфіги
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+local.properties
+mobile/android/local.properties
+
+# Службові файли, IDE та архів
+.git/
+.trae/
+.vscode/
+.megaignore
+desktop.ini
+.DS_Store
+*.code-workspace
+docs/_archive/

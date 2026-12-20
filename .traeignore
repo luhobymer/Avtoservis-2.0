@@ -1,0 +1,19 @@
+# Trae ignore file
+# Directories to ignore
+node_modules/
+.git/
+.vscode/
+.idea/
+dist/
+build/
+coverage/
+.tmp/
+
+# Specific junk files found in this project
+server/.tmp-ocr-debug.js
+"utput [Trae] Shell integration is not enabled, try to fix it now."
+
+# Logs and temp files
+*.log
+*.tmp
+.DS_Store
