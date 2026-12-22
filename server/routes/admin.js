@@ -409,7 +409,7 @@ router.get('/car-brands', [auth, adminAuth], async (req, res) => {
 });
 
 const brandFields = ['name', 'name_uk', 'name_ru', 'name_en'];
-const modelFields = ['brand_id', 'name', 'name_uk', 'name_ru', 'name_en'];
+const modelFields = ['brand_id', 'name', 'name_uk', 'name_ru', 'name_en', 'start_year', 'end_year'];
 
 const buildCatalogUpdate = (body, fields, { includeActive = true } = {}) => {
   const data = {};
@@ -522,8 +522,8 @@ router.post('/car-models', [auth, adminAuth], async (req, res) => {
     const now = new Date().toISOString();
     const result = await db
       .prepare(
-        `INSERT INTO car_models (brand_id, name, name_uk, name_ru, name_en, is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO car_models (brand_id, name, name_uk, name_ru, name_en, start_year, end_year, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         brandId,
@@ -531,6 +531,8 @@ router.post('/car-models', [auth, adminAuth], async (req, res) => {
         req.body.name_uk || null,
         req.body.name_ru || null,
         req.body.name_en || null,
+        req.body.start_year != null ? Number(req.body.start_year) : null,
+        req.body.end_year != null ? Number(req.body.end_year) : null,
         req.body.is_active === false ? 0 : 1,
         now,
         now
@@ -557,6 +559,11 @@ router.put('/car-models/:id', [auth, adminAuth], async (req, res) => {
     }
     const data = buildCatalogUpdate(req.body, modelFields);
     if (data.brand_id !== undefined) data.brand_id = Number(data.brand_id);
+    ['start_year', 'end_year'].forEach((field) => {
+      if (data[field] !== undefined) {
+        data[field] = data[field] === null || data[field] === '' ? null : Number(data[field]);
+      }
+    });
     await applyCatalogUpdate(db, 'car_models', req.params.id, data);
     const model = await db.prepare('SELECT * FROM car_models WHERE id = ?').get(req.params.id);
     res.json(model);
@@ -649,6 +656,37 @@ router.delete('/part-manufacturers/:id', [auth, adminAuth], async (req, res) => 
     if (!existing) return res.status(404).json({ msg: 'Manufacturer not found' });
     await db.prepare('DELETE FROM part_manufacturers WHERE id = ?').run(req.params.id);
     res.json({ msg: 'Manufacturer removed' });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   GET api/admin/car-catalog
+// @desc    Public (any authenticated user) car catalog: brands -> models with year ranges
+// @access  Authenticated
+router.get('/car-catalog', auth, async (req, res) => {
+  try {
+    const db = await getDb();
+    const brands = await db
+      .prepare('SELECT id, name, name_uk, name_ru, name_en FROM car_brands WHERE is_active = 1 ORDER BY name ASC')
+      .all();
+    const models = await db
+      .prepare(
+        'SELECT id, brand_id, name, name_uk, name_ru, name_en, start_year, end_year FROM car_models WHERE is_active = 1 ORDER BY name ASC'
+      )
+      .all();
+    const modelsByBrand = {};
+    (models || []).forEach((model) => {
+      if (!modelsByBrand[model.brand_id]) modelsByBrand[model.brand_id] = [];
+      modelsByBrand[model.brand_id].push(model);
+    });
+    res.json(
+      (brands || []).map((brand) => ({
+        ...brand,
+        models: modelsByBrand[brand.id] || [],
+      }))
+    );
   } catch (err) {
     console.error(err.message);
     res.status(500).send('Server error');

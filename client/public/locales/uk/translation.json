@@ -455,7 +455,10 @@
     "dirName": "Назва",
     "dirNameUk": "Назва (укр)",
     "dirNameRu": "Назва (рос)",
-    "dirNameEn": "Назва (англ)"
+    "dirNameEn": "Назва (англ)",
+    "modelStartYear": "Рік початку випуску",
+    "modelEndYear": "Рік завершення випуску",
+    "modelYears": "Роки випуску"
   },
   "insurance": {
     "title": "Страхування",

@@ -12,7 +12,8 @@ import {
   useTheme
 } from '@mui/material';
 import { Link } from 'react-router-dom';
-import { brandModelYears, getVehicleSpecs } from '../../data/vehicleData';
+import { getVehicleSpecs } from '../../data/vehicleData';
+import { useVehicleCatalog } from '../../hooks/useVehicleCatalog';
 
 const VehicleForm = ({ 
   formData, 
@@ -35,6 +36,7 @@ const VehicleForm = ({
     engines: ['petrol', 'diesel', 'gas', 'hybrid', 'electric'],
     transmissions: ['manual', 'automatic', 'robot', 'variator']
   });
+  const brandModelYears = useVehicleCatalog();
   const brands = Object.keys(brandModelYears).sort();
   const models = formData.brand && brandModelYears[formData.brand]
     ? Object.keys(brandModelYears[formData.brand]).sort()

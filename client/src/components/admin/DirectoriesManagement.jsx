@@ -34,6 +34,8 @@ const emptyLocalizedForm = {
   name_uk: '',
   name_ru: '',
   name_en: '',
+  start_year: '',
+  end_year: '',
   is_active: true,
 };
 
@@ -150,6 +152,8 @@ const DirectoriesManagement = () => {
         name_uk: model.name_uk || '',
         name_ru: model.name_ru || '',
         name_en: model.name_en || '',
+        start_year: model.start_year ?? '',
+        end_year: model.end_year ?? '',
         is_active: model.is_active !== 0 && model.is_active !== false,
       },
     });
@@ -320,6 +324,7 @@ const DirectoriesManagement = () => {
                         <TableCell>{t('admin.dirNameUk', 'Назва (укр)')}</TableCell>
                         <TableCell>{t('admin.dirNameRu', 'Назва (рос)')}</TableCell>
                         <TableCell>{t('admin.dirNameEn', 'Назва (англ)')}</TableCell>
+                        <TableCell>{t('admin.modelYears', 'Роки випуску')}</TableCell>
                         <TableCell>{t('service.active', 'Активна')}</TableCell>
                         <TableCell align="right">{t('common.actions')}</TableCell>
                       </TableRow>
@@ -331,6 +336,11 @@ const DirectoriesManagement = () => {
                           <TableCell>{model.name_uk || ''}</TableCell>
                           <TableCell>{model.name_ru || ''}</TableCell>
                           <TableCell>{model.name_en || ''}</TableCell>
+                          <TableCell>
+                            {model.start_year || model.end_year
+                              ? `${model.start_year ?? '—'}–${model.end_year ?? '—'}`
+                              : ''}
+                          </TableCell>
                           <TableCell>{model.is_active ? '✓' : ''}</TableCell>
                           <TableCell align="right">
                             <Button size="small" onClick={() => openModelEdit(brand.id, model)} sx={{ mr: 1 }}>
@@ -417,6 +427,22 @@ const DirectoriesManagement = () => {
         </DialogTitle>
         <DialogContent>
           {localizedFields(modelDialog.form, onFormChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) }))), onActiveChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) })))}
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <TextField
+              fullWidth margin="normal" type="number"
+              label={t('admin.modelStartYear', 'Рік початку випуску')}
+              name="start_year" value={modelDialog.form.start_year}
+              onChange={onFormChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) })))}
+              inputProps={{ min: 1900, max: 2100 }}
+            />
+            <TextField
+              fullWidth margin="normal" type="number"
+              label={t('admin.modelEndYear', 'Рік завершення випуску')}
+              name="end_year" value={modelDialog.form.end_year}
+              onChange={onFormChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) })))}
+              inputProps={{ min: 1900, max: 2100 }}
+            />
+          </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setModelDialog({ open: false, selected: null, brandId: null, form: emptyLocalizedForm })}>{t('common.cancel')}</Button>

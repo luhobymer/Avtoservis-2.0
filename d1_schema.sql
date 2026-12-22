@@ -386,6 +386,8 @@ CREATE TABLE IF NOT EXISTS car_models (
   name_uk TEXT,
   name_ru TEXT,
   name_en TEXT,
+  start_year INTEGER,
+  end_year INTEGER,
   is_active INTEGER DEFAULT 1,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
@@ -401,3 +403,4 @@ CREATE TABLE IF NOT EXISTS part_manufacturers (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
+

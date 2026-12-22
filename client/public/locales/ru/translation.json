@@ -441,7 +441,10 @@
     "dirName": "Название",
     "dirNameUk": "Название (укр)",
     "dirNameRu": "Название (рус)",
-    "dirNameEn": "Название (англ)"
+    "dirNameEn": "Название (англ)",
+    "modelStartYear": "Год начала выпуска",
+    "modelEndYear": "Год окончания выпуска",
+    "modelYears": "Годы выпуска"
   },
   "insurance": {
     "title": "Страхование",

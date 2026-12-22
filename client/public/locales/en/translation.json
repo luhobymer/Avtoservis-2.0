@@ -441,7 +441,10 @@
     "dirName": "Name",
     "dirNameUk": "Name (UK)",
     "dirNameRu": "Name (RU)",
-    "dirNameEn": "Name (EN)"
+    "dirNameEn": "Name (EN)",
+    "modelStartYear": "Start year",
+    "modelEndYear": "End year",
+    "modelYears": "Production years"
   },
   "insurance": {
     "title": "Insurance",

@@ -548,6 +548,10 @@ const ensureSchemaSqliteSync = (sqliteDb) => {
     { name: 'price_override', def: 'REAL' },
     { name: 'duration_override', def: 'INTEGER' },
   ]);
+  ensureColumnsSync('car_models', [
+    { name: 'start_year', def: 'INTEGER' },
+    { name: 'end_year', def: 'INTEGER' },
+  ]);
 
   sqliteDb.exec(`
     CREATE TABLE IF NOT EXISTS refresh_tokens (
@@ -803,6 +807,10 @@ const ensureSchema = async (client) => {
   await ensureTableColumns(client, 'mechanic_services', [
     { name: 'price_override', def: 'REAL' },
     { name: 'duration_override', def: 'INTEGER' },
+  ]);
+  await ensureTableColumns(client, 'car_models', [
+    { name: 'start_year', def: 'INTEGER' },
+    { name: 'end_year', def: 'INTEGER' },
   ]);
   await ensureRefreshTokensTable(client);
   await ensurePasswordResetTokensTable(client);

@@ -40,6 +40,12 @@ const pickLocalized = (item) => ({
   is_active: item.is_active !== 0 && item.is_active !== false
 });
 
+const pickModelFields = (item) => ({
+  ...pickLocalized(item),
+  start_year: item.start_year === '' || item.start_year == null ? null : Number(item.start_year),
+  end_year: item.end_year === '' || item.end_year == null ? null : Number(item.end_year)
+});
+
 export async function listBrands() {
   const payload = await requestJson('/api/admin/car-brands')
   if (!payload) return []
@@ -76,7 +82,7 @@ export async function createModel(payload) {
     method: 'POST',
     body: {
       brand_id: Number(payload.brand_id),
-      ...pickLocalized(payload)
+      ...pickModelFields(payload)
     }
   })
 }
@@ -84,7 +90,7 @@ export async function createModel(payload) {
 export async function updateModel(id, payload) {
   return requestJson(`/api/admin/car-models/${id}`, {
     method: 'PUT',
-    body: pickLocalized(payload)
+    body: pickModelFields(payload)
   })
 }
 

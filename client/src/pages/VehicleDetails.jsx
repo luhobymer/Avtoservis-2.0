@@ -13,7 +13,7 @@ import {
   attachServicedVehicles,
 } from '../api/dao/vehiclesDao';
 import useAuth from '../context/useAuth';
-import { brandModelYears } from '../data/vehicleData';
+import { useVehicleCatalog } from '../hooks/useVehicleCatalog';
 import {
   Container,
   Typography,
@@ -57,6 +57,7 @@ const VehicleDetailsContent = () => {
   const isNewVehicle = !id;
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const brandModelYears = useVehicleCatalog();
 
   const isMasterUser =
     typeof isMaster === 'function'
