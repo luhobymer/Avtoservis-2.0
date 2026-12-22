@@ -82,12 +82,20 @@
 
 > Тимчасово, для початку. **Змінити/видалити перед продом.**
 
-- **Логін:** `admin` (вводиться в поле «email або телефон» — сервер трактує значення без `@` як `phone`)
+### Прод (основний)
+
+- **Логін:** `+380931112233` (або `0931112233` — клієнт нормалізує в `+380...`)
 - **Пароль:** `adminsanya`
-- **Запис у БД:** `users.phone = 'admin'`, `email = 'admin@avtoservis.local'`, `role = 'master'`, `email_verified = 1`
-- **ID:** `81888e90-53b3-4cd5-a197-b552492286dc`
-- Створено через `node:sqlite` напряму в `server/avtoservis.sqlite` (bcrypt-хеш, `bcryptjs`); дубль-скрипт `server/scripts/create_admin_user.js` (через `getDb()`).
-- **УВАГА:** користувач є тільки в локальній SQLite. Клієнт за замовчуванням ходить на прод `https://avtoservis-2-0.onrender.com` (`client/src/config/api.js` → `DEFAULT_API_BASE_URL`), де цього юзера немає → `INVALID_CREDENTIALS`. Для локальної розробки додано `VITE_API_BASE_URL=http://localhost:5001` у `client/.env.development`. Якщо Cloudflare D1-токен (.env) стане валідним, `getDb()` перейде на D1 і локальний юзер «зникне» — тоді створити юзера повторно через `node server/scripts/create_admin_user.js`.
+- **Роль:** `master` → `isAdmin() = true`
+- **Створено:** через `POST /api/auth/register` на проді (phone-only реєстрація, без email — email_verified=1 одразу). ID: `dd69cd93-147f-4acf-a43a-7c8e465567d5`.
+- Чому не `admin`: логін без `@` трактується як телефон, а телефон у проді має бути реальним форматом `+380...`; phone-only реєстрація не потребує підтвердження email.
+
+### Локальна SQLite (для dev)
+
+- **Логін:** `admin`, **пароль:** `adminsanya`
+- `users.phone='admin'`, `email='admin@avtoservis.local'`, `role='master'`; ID `81888e90-53b3-4cd5-a197-b552492286dc` у `server/avtoservis.sqlite`.
+- Для локального входу розкоментувати `VITE_API_BASE_URL=http://localhost:5001` у `client/.env.development`.
+- **УВАГА:** локальні Cloudflare-токени в `.env` невалідні (401) → `getDb()` локально працює через SQLite-fallback. Якщо токен стане валідним, локальний юзер «зникне» — створити повторно: `node server/scripts/create_admin_user.js`.
 
 **Як змінити пізніше:** оновити `password` (bcrypt) у таблиці `users` або створити нового
 користувача через `/api/auth/register` з `role: 'master'` і реальним email.
@@ -115,7 +123,7 @@
 - [x] CRUD-ендпоінти в `server/routes/admin.js`: `/api/admin/car-brands` (GET з вкладеними `models[]`, POST, PUT, DELETE — видаляє і моделі), `/api/admin/car-models` (GET з `?brand_id=`, POST, PUT, DELETE).
 - [x] DAOs: `client/src/api/dao/carBrandsDao.js`, `client/src/api/dao/partManufacturersDao.js`.
 - [x] Компонент `client/src/components/admin/DirectoriesManagement.jsx` (Accordion по марках → таблиця моделей + секція виробників), вкладка «Довідники» в `AdminPanel.jsx`, ключі i18n у 3 локалях.
-- [x] Тестові дані: `server/scripts/seed_directories.js` (ідемпотентний; 5 марок × 3 моделі, 8 виробників). Запуск: `cd server && node scripts/seed_directories.js`.
+- [x] Тестові дані: `server/scripts/seed_directories.js` (ідемпотентний; 5 марок × 3 моделі, 8 виробників). Запуск: `cd server && node scripts/seed_directories.js`. **УВАГА:** скрипт сідав у локальну SQLite; на проді (D1) довідники порожні — або запустити скрипт з валідними Cloudflare-кредами, або додати дані через UI.
 - [x] Перевірено вручну: login `admin`/`adminsanya` → GET/POST/PUT/DELETE працюють.
 
 ### B2. Довідник виробників запчастин ✅ ВИКОНАНО
