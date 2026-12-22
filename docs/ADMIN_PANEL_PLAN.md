@@ -123,7 +123,9 @@
 - [x] CRUD-ендпоінти в `server/routes/admin.js`: `/api/admin/car-brands` (GET з вкладеними `models[]`, POST, PUT, DELETE — видаляє і моделі), `/api/admin/car-models` (GET з `?brand_id=`, POST, PUT, DELETE).
 - [x] DAOs: `client/src/api/dao/carBrandsDao.js`, `client/src/api/dao/partManufacturersDao.js`.
 - [x] Компонент `client/src/components/admin/DirectoriesManagement.jsx` (Accordion по марках → таблиця моделей + секція виробників), вкладка «Довідники» в `AdminPanel.jsx`, ключі i18n у 3 локалях.
-- [x] Тестові дані: `server/scripts/seed_directories.js` (ідемпотентний; 5 марок × 3 моделі, 8 виробників). Запуск: `cd server && node scripts/seed_directories.js`. **УВАГА:** скрипт сідав у локальну SQLite; на проді (D1) довідники порожні — або запустити скрипт з валідними Cloudflare-кредами, або додати дані через UI.
+- [x] Тестові дані: `server/scripts/seed_directories.js` (локальна SQLite, ідемпотентний) і `server/scripts/seed_directories_api.js` (через REST API — для прод/D1). **На проді (D1) вже засіяно**: 5 марок × 3 моделі + 8 виробників. Запуск API-варіанту: `cd server && ADMIN_IDENTIFIER=+380931112233 ADMIN_PASSWORD=adminsanya node scripts/seed_directories_api.js`.
+- [x] Фікс D1: `run()` повертає `meta.last_row_id`, не `lastInsertRowid` — додано `lastInsertId()` у `admin.js`.
+- [x] Навігація: у `MainLayout.jsx` додано пункт меню «Адміністрування» → `/admin` для майстрів (`nav.adminPanel` у 3 локалях). `/` для майстра = `MasterDashboard` (робочий простір), адмінка — окрема сторінка.
 - [x] Перевірено вручну: login `admin`/`adminsanya` → GET/POST/PUT/DELETE працюють.
 
 ### B2. Довідник виробників запчастин ✅ ВИКОНАНО
