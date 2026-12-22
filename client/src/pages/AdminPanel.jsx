@@ -22,6 +22,7 @@ import AppointmentsManagement from '../components/admin/AppointmentsManagement';
 import ServiceRecordsManagement from '../components/admin/ServiceRecordsManagement';
 import PartsManagement from '../components/admin/PartsManagement';
 import InsuranceManagement from '../components/admin/InsuranceManagement';
+import DirectoriesManagement from '../components/admin/DirectoriesManagement';
 
 const AdminPanel = () => {
   const { t } = useTranslation();
@@ -56,12 +57,13 @@ const AdminPanel = () => {
             <Tab label={t('admin.dashboard')} id="tab-0" />
             <Tab label={t('admin.stations')} id="tab-1" />
             <Tab label={t('admin.services')} id="tab-2" />
-            <Tab label={t('admin.users')} id="tab-3" />
-            <Tab label={t('admin.vehicles')} id="tab-4" />
-            <Tab label={t('admin.appointments')} id="tab-5" />
-            <Tab label={t('admin.serviceRecords')} id="tab-6" />
-            <Tab label={t('admin.parts')} id="tab-7" />
-            <Tab label={t('admin.insurance')} id="tab-8" />
+            <Tab label={t('admin.directories')} id="tab-3" />
+            <Tab label={t('admin.users')} id="tab-4" />
+            <Tab label={t('admin.vehicles')} id="tab-5" />
+            <Tab label={t('admin.appointments')} id="tab-6" />
+            <Tab label={t('admin.serviceRecords')} id="tab-7" />
+            <Tab label={t('admin.parts')} id="tab-8" />
+            <Tab label={t('admin.insurance')} id="tab-9" />
           </Tabs>
         </Box>
 
@@ -79,27 +81,31 @@ const AdminPanel = () => {
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 3}>
-          {activeTab === 3 && <UsersManagement />}
+          {activeTab === 3 && <DirectoriesManagement />}
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 4}>
-          {activeTab === 4 && <VehiclesManagement />}
+          {activeTab === 4 && <UsersManagement />}
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 5}>
-          {activeTab === 5 && <AppointmentsManagement />}
+          {activeTab === 5 && <VehiclesManagement />}
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 6}>
-          {activeTab === 6 && <ServiceRecordsManagement />}
+          {activeTab === 6 && <AppointmentsManagement />}
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 7}>
-          {activeTab === 7 && <PartsManagement />}
+          {activeTab === 7 && <ServiceRecordsManagement />}
         </div>
 
         <div role="tabpanel" hidden={activeTab !== 8}>
-          {activeTab === 8 && <InsuranceManagement />}
+          {activeTab === 8 && <PartsManagement />}
+        </div>
+
+        <div role="tabpanel" hidden={activeTab !== 9}>
+          {activeTab === 9 && <InsuranceManagement />}
         </div>
       </Paper>
     </Container>

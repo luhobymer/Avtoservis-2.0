@@ -108,42 +108,22 @@
 
 ## 4. Етап B — довідники
 
-### B1. Довідник марок і моделей авто
+### B1. Довідник марок і моделей авто ✅ ВИКОНАНО
 
-- [ ] Створити таблиці в `d1_schema.sql` (+ міграція для існуючої SQLite — `ensureSchemaSqliteSync` у `server/db/d1.js` додає таблиці/колонки автоматично, перевірити механізм):
-  ```sql
-  CREATE TABLE IF NOT EXISTS car_brands (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    name_uk TEXT,
-    name_ru TEXT,
-    name_en TEXT,
-    is_active INTEGER DEFAULT 1
-  );
-  CREATE TABLE IF NOT EXISTS car_models (
-    id INTEGER PRIMARY KEY,
-    brand_id INTEGER NOT NULL,
-    name TEXT NOT NULL,
-    name_uk TEXT, name_ru TEXT, name_en TEXT,
-    is_active INTEGER DEFAULT 1
-  );
-  ```
-- [ ] Додати CRUD-ендпоінти в `server/routes/admin.js` (патерн — як `users`: `[auth, adminAuth]`):
-  - `GET/POST/PUT/DELETE /api/admin/car-brands`, `/api/admin/car-brands/:id/models`
-  - `GET/POST/PUT/DELETE /api/admin/car-models`, `/api/admin/car-models?brand_id=`
-- [ ] Створити `client/src/api/dao/carBrandsDao.js` (копія патерну `stationsDao.js` — `requestJson` + `resolveUrl` з `client/src/config/api`).
-- [ ] Створити `client/src/components/admin/CarCatalogManagement.jsx`: дві таблиці або tree (марка → моделі), діалог додавання/редагування, `is_active` checkbox.
-- [ ] Додати вкладку «Авто (довідник)» в `AdminPanel.jsx` + ключі `admin.carCatalog` в 3 локалі.
-- [ ] Наповнити довідник тестовими даними (мін. 5 марок × 3 моделі).
+- [x] Таблиці `car_brands`, `car_models` додано в `d1_schema.sql` (поля `name`, `name_uk/ru/en`, `is_active`; `car_models.brand_id` + індекс). Міграція автоматична через `ensureSchemaSqliteSync`.
+- [x] CRUD-ендпоінти в `server/routes/admin.js`: `/api/admin/car-brands` (GET з вкладеними `models[]`, POST, PUT, DELETE — видаляє і моделі), `/api/admin/car-models` (GET з `?brand_id=`, POST, PUT, DELETE).
+- [x] DAOs: `client/src/api/dao/carBrandsDao.js`, `client/src/api/dao/partManufacturersDao.js`.
+- [x] Компонент `client/src/components/admin/DirectoriesManagement.jsx` (Accordion по марках → таблиця моделей + секція виробників), вкладка «Довідники» в `AdminPanel.jsx`, ключі i18n у 3 локалях.
+- [x] Тестові дані: `server/scripts/seed_directories.js` (ідемпотентний; 5 марок × 3 моделі, 8 виробників). Запуск: `cd server && node scripts/seed_directories.js`.
+- [x] Перевірено вручну: login `admin`/`adminsanya` → GET/POST/PUT/DELETE працюють.
 
-### B2. Довідник виробників запчастин
+### B2. Довідник виробників запчастин ✅ ВИКОНАНО
 
-- [ ] Таблиця `part_manufacturers (id, name, country, is_active)` в `d1_schema.sql`.
-- [ ] CRUD в `admin.js`: `/api/admin/part-manufacturers`.
-- [ ] DAO + вкладка (можна в тому ж `CarCatalogManagement` перейменувати на `DirectoriesManagement` з двома секціями).
-- [ ] Ключі i18n.
+- [x] Таблиця `part_manufacturers (id, name, country, is_active)` в `d1_schema.sql`.
+- [x] CRUD `/api/admin/part-manufacturers` в `admin.js`.
+- [x] UI — секція «Виробники запчастин» у `DirectoriesManagement.jsx`.
 
-### B3. Прив'язка існуючих даних до довідників
+### B3. Прив'язка існуючих даних до довідників ⏳ НАСТУПНИЙ КРОК
 
 - [ ] `vehicles.make/model`: або додати `brand_id`/`model_id` колонки (міграція через `ALTER TABLE` у `ensureSchemaSqliteSync`), або залишити текст + select з автодоповненням. **Вирішити з користувачем.**
 - [ ] `parts.manufacturer`: замінити текстове поле на `manufacturer_id` (select) у `PartsManagement.jsx` + `partsDao.js`.

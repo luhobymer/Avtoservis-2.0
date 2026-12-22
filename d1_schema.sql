@@ -367,3 +367,37 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user_id ON password_reset_tokens(user_id);
 CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_token_hash ON password_reset_tokens(token_hash);
+
+CREATE TABLE IF NOT EXISTS car_brands (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_uk TEXT,
+  name_ru TEXT,
+  name_en TEXT,
+  is_active INTEGER DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS car_models (
+  id INTEGER PRIMARY KEY,
+  brand_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  name_uk TEXT,
+  name_ru TEXT,
+  name_en TEXT,
+  is_active INTEGER DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_car_models_brand_id ON car_models(brand_id);
+
+CREATE TABLE IF NOT EXISTS part_manufacturers (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  country TEXT,
+  is_active INTEGER DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);

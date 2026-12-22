@@ -381,4 +381,275 @@ router.get('/service-records', [auth, adminAuth], async (req, res) => {
   }
 });
 
+// @route   GET api/admin/car-brands
+// @desc    Get all car brands with their models
+// @access  Admin
+router.get('/car-brands', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const brands = await db.prepare('SELECT * FROM car_brands ORDER BY name ASC').all();
+    const models = await db
+      .prepare('SELECT * FROM car_models ORDER BY brand_id ASC, name ASC')
+      .all();
+    const modelsByBrand = {};
+    (models || []).forEach((model) => {
+      if (!modelsByBrand[model.brand_id]) modelsByBrand[model.brand_id] = [];
+      modelsByBrand[model.brand_id].push(model);
+    });
+    res.json(
+      (brands || []).map((brand) => ({
+        ...brand,
+        models: modelsByBrand[brand.id] || [],
+      }))
+    );
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+const brandFields = ['name', 'name_uk', 'name_ru', 'name_en'];
+const modelFields = ['brand_id', 'name', 'name_uk', 'name_ru', 'name_en'];
+
+const buildCatalogUpdate = (body, fields, { includeActive = true } = {}) => {
+  const data = {};
+  fields.forEach((field) => {
+    if (body[field] !== undefined) data[field] = body[field];
+  });
+  if (includeActive && body.is_active !== undefined) {
+    data.is_active = body.is_active ? 1 : 0;
+  }
+  return data;
+};
+
+const applyCatalogUpdate = async (db, table, id, data) => {
+  const fields = Object.keys(data);
+  if (fields.length === 0) return;
+  const setClause = fields.map((field) => `${field} = ?`).join(', ');
+  await db
+    .prepare(`UPDATE ${table} SET ${setClause}, updated_at = ? WHERE id = ?`)
+    .run(...fields.map((field) => data[field]), new Date().toISOString(), id);
+};
+
+// @route   POST api/admin/car-brands
+router.post('/car-brands', [auth, adminAuth], async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    if (!name) return res.status(400).json({ msg: 'Name is required' });
+    const db = await getDb();
+    const result = await db
+      .prepare(
+        `INSERT INTO car_brands (name, name_uk, name_ru, name_en, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        name,
+        req.body.name_uk || null,
+        req.body.name_ru || null,
+        req.body.name_en || null,
+        req.body.is_active === false ? 0 : 1,
+        new Date().toISOString(),
+        new Date().toISOString()
+      );
+    const brand = await db.prepare('SELECT * FROM car_brands WHERE id = ?').get(result.lastInsertRowid);
+    res.status(201).json({ ...brand, models: [] });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   PUT api/admin/car-brands/:id
+router.put('/car-brands/:id', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const existing = await db.prepare('SELECT id FROM car_brands WHERE id = ?').get(req.params.id);
+    if (!existing) return res.status(404).json({ msg: 'Brand not found' });
+    const data = buildCatalogUpdate(req.body, brandFields);
+    await applyCatalogUpdate(db, 'car_brands', req.params.id, data);
+    const brand = await db.prepare('SELECT * FROM car_brands WHERE id = ?').get(req.params.id);
+    res.json(brand);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   DELETE api/admin/car-brands/:id
+router.delete('/car-brands/:id', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const existing = await db.prepare('SELECT id FROM car_brands WHERE id = ?').get(req.params.id);
+    if (!existing) return res.status(404).json({ msg: 'Brand not found' });
+    await db.prepare('DELETE FROM car_models WHERE brand_id = ?').run(req.params.id);
+    await db.prepare('DELETE FROM car_brands WHERE id = ?').run(req.params.id);
+    res.json({ msg: 'Brand removed' });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   GET api/admin/car-models?brand_id=
+router.get('/car-models', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const brandId = req.query.brand_id;
+    const rows = brandId
+      ? await db.prepare('SELECT * FROM car_models WHERE brand_id = ? ORDER BY name ASC').all(brandId)
+      : await db.prepare('SELECT * FROM car_models ORDER BY brand_id ASC, name ASC').all();
+    res.json(rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   POST api/admin/car-models
+router.post('/car-models', [auth, adminAuth], async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    const brandId = Number(req.body.brand_id);
+    if (!name || !Number.isFinite(brandId)) {
+      return res.status(400).json({ msg: 'brand_id and name are required' });
+    }
+    const db = await getDb();
+    const brand = await db.prepare('SELECT id FROM car_brands WHERE id = ?').get(brandId);
+    if (!brand) return res.status(400).json({ msg: 'Brand not found' });
+    const now = new Date().toISOString();
+    const result = await db
+      .prepare(
+        `INSERT INTO car_models (brand_id, name, name_uk, name_ru, name_en, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        brandId,
+        name,
+        req.body.name_uk || null,
+        req.body.name_ru || null,
+        req.body.name_en || null,
+        req.body.is_active === false ? 0 : 1,
+        now,
+        now
+      );
+    const model = await db.prepare('SELECT * FROM car_models WHERE id = ?').get(result.lastInsertRowid);
+    res.status(201).json(model);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   PUT api/admin/car-models/:id
+router.put('/car-models/:id', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const existing = await db.prepare('SELECT id FROM car_models WHERE id = ?').get(req.params.id);
+    if (!existing) return res.status(404).json({ msg: 'Model not found' });
+    if (req.body.brand_id !== undefined) {
+      const brand = await db
+        .prepare('SELECT id FROM car_brands WHERE id = ?')
+        .get(Number(req.body.brand_id));
+      if (!brand) return res.status(400).json({ msg: 'Brand not found' });
+    }
+    const data = buildCatalogUpdate(req.body, modelFields);
+    if (data.brand_id !== undefined) data.brand_id = Number(data.brand_id);
+    await applyCatalogUpdate(db, 'car_models', req.params.id, data);
+    const model = await db.prepare('SELECT * FROM car_models WHERE id = ?').get(req.params.id);
+    res.json(model);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   DELETE api/admin/car-models/:id
+router.delete('/car-models/:id', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const existing = await db.prepare('SELECT id FROM car_models WHERE id = ?').get(req.params.id);
+    if (!existing) return res.status(404).json({ msg: 'Model not found' });
+    await db.prepare('DELETE FROM car_models WHERE id = ?').run(req.params.id);
+    res.json({ msg: 'Model removed' });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   GET api/admin/part-manufacturers
+router.get('/part-manufacturers', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const rows = await db.prepare('SELECT * FROM part_manufacturers ORDER BY name ASC').all();
+    res.json(rows);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   POST api/admin/part-manufacturers
+router.post('/part-manufacturers', [auth, adminAuth], async (req, res) => {
+  try {
+    const name = String(req.body.name || '').trim();
+    if (!name) return res.status(400).json({ msg: 'Name is required' });
+    const db = await getDb();
+    const now = new Date().toISOString();
+    const result = await db
+      .prepare(
+        `INSERT INTO part_manufacturers (name, country, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(name, req.body.country || null, req.body.is_active === false ? 0 : 1, now, now);
+    const manufacturer = await db
+      .prepare('SELECT * FROM part_manufacturers WHERE id = ?')
+      .get(result.lastInsertRowid);
+    res.status(201).json(manufacturer);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   PUT api/admin/part-manufacturers/:id
+router.put('/part-manufacturers/:id', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const existing = await db
+      .prepare('SELECT id FROM part_manufacturers WHERE id = ?')
+      .get(req.params.id);
+    if (!existing) return res.status(404).json({ msg: 'Manufacturer not found' });
+    const data = {};
+    ['name', 'country'].forEach((field) => {
+      if (req.body[field] !== undefined) data[field] = req.body[field];
+    });
+    if (req.body.is_active !== undefined) data.is_active = req.body.is_active ? 1 : 0;
+    await applyCatalogUpdate(db, 'part_manufacturers', req.params.id, data);
+    const manufacturer = await db
+      .prepare('SELECT * FROM part_manufacturers WHERE id = ?')
+      .get(req.params.id);
+    res.json(manufacturer);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// @route   DELETE api/admin/part-manufacturers/:id
+router.delete('/part-manufacturers/:id', [auth, adminAuth], async (req, res) => {
+  try {
+    const db = await getDb();
+    const existing = await db
+      .prepare('SELECT id FROM part_manufacturers WHERE id = ?')
+      .get(req.params.id);
+    if (!existing) return res.status(404).json({ msg: 'Manufacturer not found' });
+    await db.prepare('DELETE FROM part_manufacturers WHERE id = ?').run(req.params.id);
+    res.json({ msg: 'Manufacturer removed' });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
 module.exports = router;
