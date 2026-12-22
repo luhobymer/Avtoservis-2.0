@@ -403,6 +403,55 @@
     "recentActivity": "Нещодавня активність",
     "recentAppointments": "Нещодавні записи",
     "recentServiceRecords": "Нещодавні обслуговування",
-    "userCreateViaRegisterOnly": "Створення нового користувача доступне лише через реєстрацію"
+    "userCreateViaRegisterOnly": "Створення нового користувача доступне лише через реєстрацію",
+    "parts": "Запчастини",
+    "services": "Послуги",
+    "stations": "СТО",
+    "insurance": "Страхування",
+    "addStation": "Додати СТО",
+    "newStation": "Нова СТО",
+    "editStation": "Редагувати СТО",
+    "noStations": "Немає СТО",
+    "confirmDeleteStation": "Видалити цю СТО?",
+    "stationName": "Назва",
+    "stationAddress": "Адреса",
+    "stationPhone": "Телефон",
+    "stationWorkingHours": "Графік роботи",
+    "stationWorkingHoursHint": "Напр.: Пн-Пт 9:00-18:00"
+  },
+  "insurance": {
+    "title": "Страхування",
+    "add_new": "Додати поліс",
+    "edit": "Редагувати поліс",
+    "car": "Автомобіль",
+    "policy_number": "Номер поліса",
+    "company": "Страхова компанія",
+    "start_date": "Дата початку",
+    "end_date": "Дата закінчення",
+    "fetch_error": "Не вдалося завантажити поліси",
+    "updated": "Поліс оновлено",
+    "created": "Поліс створено",
+    "save_error": "Не вдалося зберегти поліс",
+    "confirm_delete": "Видалити цей поліс?",
+    "deleted": "Поліс видалено",
+    "delete_error": "Не вдалося видалити поліс"
+  },
+  "cars": {
+    "fetch_error": "Не вдалося завантажити автомобілі"
+  },
+  "service": {
+    "name": "Назва",
+    "price": "Ціна",
+    "duration": "Тривалість",
+    "active": "Активна",
+    "description": "Опис"
+  },
+  "master": {
+    "servicesTitle": "Послуги",
+    "addService": "Додати послугу",
+    "newService": "Нова послуга",
+    "editService": "Редагувати послугу",
+    "confirmDeleteService": "Видалити послугу?",
+    "noServices": "Немає послуг"
   }
 }

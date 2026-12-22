@@ -389,7 +389,56 @@
     "recentActivity": "Recent Activity",
     "recentAppointments": "Recent Appointments",
     "recentServiceRecords": "Recent Service Records",
-    "userCreateViaRegisterOnly": "Creating a new user is only available via registration"
+    "userCreateViaRegisterOnly": "Creating a new user is only available via registration",
+    "parts": "Parts",
+    "services": "Services",
+    "stations": "Service Stations",
+    "insurance": "Insurance",
+    "addStation": "Add Station",
+    "newStation": "New Station",
+    "editStation": "Edit Station",
+    "noStations": "No stations",
+    "confirmDeleteStation": "Delete this station?",
+    "stationName": "Name",
+    "stationAddress": "Address",
+    "stationPhone": "Phone",
+    "stationWorkingHours": "Working hours",
+    "stationWorkingHoursHint": "E.g.: Mon-Fri 9:00-18:00"
+  },
+  "insurance": {
+    "title": "Insurance",
+    "add_new": "Add Policy",
+    "edit": "Edit Policy",
+    "car": "Vehicle",
+    "policy_number": "Policy Number",
+    "company": "Insurance Company",
+    "start_date": "Start Date",
+    "end_date": "End Date",
+    "fetch_error": "Failed to load policies",
+    "updated": "Policy updated",
+    "created": "Policy created",
+    "save_error": "Failed to save policy",
+    "confirm_delete": "Delete this policy?",
+    "deleted": "Policy deleted",
+    "delete_error": "Failed to delete policy"
+  },
+  "cars": {
+    "fetch_error": "Failed to load vehicles"
+  },
+  "service": {
+    "name": "Name",
+    "price": "Price",
+    "duration": "Duration",
+    "active": "Active",
+    "description": "Description"
+  },
+  "master": {
+    "servicesTitle": "Services",
+    "addService": "Add Service",
+    "newService": "New Service",
+    "editService": "Edit Service",
+    "confirmDeleteService": "Delete service?",
+    "noServices": "No services"
   },
   "notifications": {
     "title": "Notifications",

@@ -37,7 +37,7 @@ const InsuranceManagement = () => {
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedInsurance, setSelectedInsurance] = useState(null);
   const [formData, setFormData] = useState({
-    car_id: '',
+    vehicle_vin: '',
     policy_number: '',
     insurance_company: '',
     start_date: null,
@@ -168,8 +168,8 @@ const InsuranceManagement = () => {
                 <TableCell>{getCarInfoByVin(insurance.vehicle_vin)}</TableCell>
                 <TableCell>{insurance.policy_number}</TableCell>
                 <TableCell>{insurance.insurance_company}</TableCell>
-                <TableCell>{new Date(insurance.start_date).toLocaleDateString()}</TableCell>
-                <TableCell>{new Date(insurance.end_date).toLocaleDateString()}</TableCell>
+                <TableCell>{insurance.start_date ? new Date(insurance.start_date).toLocaleDateString() : ''}</TableCell>
+                <TableCell>{insurance.end_date ? new Date(insurance.end_date).toLocaleDateString() : ''}</TableCell>
                 <TableCell>
                   <IconButton onClick={() => handleOpenDialog(insurance)}>
                     <EditIcon />

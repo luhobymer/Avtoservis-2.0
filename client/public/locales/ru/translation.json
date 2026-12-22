@@ -389,7 +389,56 @@
     "recentActivity": "Недавняя активность",
     "recentAppointments": "Недавние записи",
     "recentServiceRecords": "Недавние обслуживания",
-    "userCreateViaRegisterOnly": "Создание нового пользователя доступно только через регистрацию"
+    "userCreateViaRegisterOnly": "Создание нового пользователя доступно только через регистрацию",
+    "parts": "Запчасти",
+    "services": "Услуги",
+    "stations": "СТО",
+    "insurance": "Страхование",
+    "addStation": "Добавить СТО",
+    "newStation": "Новое СТО",
+    "editStation": "Редактировать СТО",
+    "noStations": "Нет СТО",
+    "confirmDeleteStation": "Удалить это СТО?",
+    "stationName": "Название",
+    "stationAddress": "Адрес",
+    "stationPhone": "Телефон",
+    "stationWorkingHours": "График работы",
+    "stationWorkingHoursHint": "Напр.: Пн-Пт 9:00-18:00"
+  },
+  "insurance": {
+    "title": "Страхование",
+    "add_new": "Добавить полис",
+    "edit": "Редактировать полис",
+    "car": "Автомобиль",
+    "policy_number": "Номер полиса",
+    "company": "Страховая компания",
+    "start_date": "Дата начала",
+    "end_date": "Дата окончания",
+    "fetch_error": "Не удалось загрузить полисы",
+    "updated": "Полис обновлён",
+    "created": "Полис создан",
+    "save_error": "Не удалось сохранить полис",
+    "confirm_delete": "Удалить этот полис?",
+    "deleted": "Полис удалён",
+    "delete_error": "Не удалось удалить полис"
+  },
+  "cars": {
+    "fetch_error": "Не удалось загрузить автомобили"
+  },
+  "service": {
+    "name": "Название",
+    "price": "Цена",
+    "duration": "Длительность",
+    "active": "Активная",
+    "description": "Описание"
+  },
+  "master": {
+    "servicesTitle": "Услуги",
+    "addService": "Добавить услугу",
+    "newService": "Новая услуга",
+    "editService": "Редактировать услугу",
+    "confirmDeleteService": "Удалить услугу?",
+    "noServices": "Нет услуг"
   },
   "notifications": {
     "title": "Уведомления",
