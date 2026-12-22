@@ -86,7 +86,8 @@
 - **Пароль:** `adminsanya`
 - **Запис у БД:** `users.phone = 'admin'`, `email = 'admin@avtoservis.local'`, `role = 'master'`, `email_verified = 1`
 - **ID:** `81888e90-53b3-4cd5-a197-b552492286dc`
-- Створено через `node:sqlite` напряму в `server/avtoservis.sqlite` (bcrypt-хеш, `bcryptjs`).
+- Створено через `node:sqlite` напряму в `server/avtoservis.sqlite` (bcrypt-хеш, `bcryptjs`); дубль-скрипт `server/scripts/create_admin_user.js` (через `getDb()`).
+- **УВАГА:** користувач є тільки в локальній SQLite. Клієнт за замовчуванням ходить на прод `https://avtoservis-2-0.onrender.com` (`client/src/config/api.js` → `DEFAULT_API_BASE_URL`), де цього юзера немає → `INVALID_CREDENTIALS`. Для локальної розробки додано `VITE_API_BASE_URL=http://localhost:5001` у `client/.env.development`. Якщо Cloudflare D1-токен (.env) стане валідним, `getDb()` перейде на D1 і локальний юзер «зникне» — тоді створити юзера повторно через `node server/scripts/create_admin_user.js`.
 
 **Як змінити пізніше:** оновити `password` (bcrypt) у таблиці `users` або створити нового
 користувача через `/api/auth/register` з `role: 'master'` і реальним email.
