@@ -116,9 +116,13 @@ async function seedDirectories() {
   }
 }
 
-seedDirectories()
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error('Seed failed:', err);
-    process.exit(1);
-  });
+if (require.main === module) {
+  seedDirectories()
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error('Seed failed:', err);
+      process.exit(1);
+    });
+}
+
+module.exports = { BRANDS, MANUFACTURERS };

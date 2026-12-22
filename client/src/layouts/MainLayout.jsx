@@ -24,6 +24,7 @@ import BuildIcon from '@mui/icons-material/Build';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import HistoryIcon from '@mui/icons-material/History';
 import ForumIcon from '@mui/icons-material/Forum';
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 
 const MainLayout = () => {
   const { t } = useTranslation();
@@ -102,6 +103,9 @@ const MainLayout = () => {
     { text: t('nav.serviceBook', 'Сервісна книга'), icon: <HistoryIcon />, path: '/service-book' },
     { text: t('nav.myParts', 'Мої запчастини'), icon: <BuildIcon />, path: '/my-parts' },
     { text: t('nav.reminders', 'Нагадування'), icon: <AlarmIcon />, path: '/reminders' },
+    ...(isMasterUser
+      ? [{ text: t('nav.adminPanel', 'Адміністрування'), icon: <AdminPanelSettingsIcon />, path: '/admin' }]
+      : []),
     { text: t('nav.profile'), icon: <AccountCircleIcon />, path: '/profile' },
   ];
 

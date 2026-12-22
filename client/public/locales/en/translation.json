@@ -304,6 +304,7 @@
     "myServices": "My Services",
     "myChats": "My Chats",
     "myParts": "My Parts",
+    "adminPanel": "Administration",
     "logout": "Logout"
   },
   "parts": {

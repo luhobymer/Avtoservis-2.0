@@ -431,6 +431,9 @@ const applyCatalogUpdate = async (db, table, id, data) => {
     .run(...fields.map((field) => data[field]), new Date().toISOString(), id);
 };
 
+const lastInsertId = (result) =>
+  result?.lastInsertRowid ?? result?.last_row_id ?? result?.meta?.last_row_id ?? null;
+
 // @route   POST api/admin/car-brands
 router.post('/car-brands', [auth, adminAuth], async (req, res) => {
   try {
@@ -451,7 +454,7 @@ router.post('/car-brands', [auth, adminAuth], async (req, res) => {
         new Date().toISOString(),
         new Date().toISOString()
       );
-    const brand = await db.prepare('SELECT * FROM car_brands WHERE id = ?').get(result.lastInsertRowid);
+    const brand = await db.prepare('SELECT * FROM car_brands WHERE id = ?').get(lastInsertId(result));
     res.status(201).json({ ...brand, models: [] });
   } catch (err) {
     console.error(err.message);
@@ -532,7 +535,7 @@ router.post('/car-models', [auth, adminAuth], async (req, res) => {
         now,
         now
       );
-    const model = await db.prepare('SELECT * FROM car_models WHERE id = ?').get(result.lastInsertRowid);
+    const model = await db.prepare('SELECT * FROM car_models WHERE id = ?').get(lastInsertId(result));
     res.status(201).json(model);
   } catch (err) {
     console.error(err.message);
@@ -604,7 +607,7 @@ router.post('/part-manufacturers', [auth, adminAuth], async (req, res) => {
       .run(name, req.body.country || null, req.body.is_active === false ? 0 : 1, now, now);
     const manufacturer = await db
       .prepare('SELECT * FROM part_manufacturers WHERE id = ?')
-      .get(result.lastInsertRowid);
+      .get(lastInsertId(result));
     res.status(201).json(manufacturer);
   } catch (err) {
     console.error(err.message);
