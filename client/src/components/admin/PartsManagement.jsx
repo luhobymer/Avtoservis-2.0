@@ -18,17 +18,20 @@ import {
   Typography,
   Alert,
   Snackbar,
+  Autocomplete,
   useMediaQuery,
   useTheme
 } from '@mui/material';
 import { Edit as EditIcon, Delete as DeleteIcon, Add as AddIcon } from '@mui/icons-material';
 import { listAll as listParts, create as createPart, updateById as updatePart, deleteById as deletePart } from '../../api/dao/partsDao';
+import { listAll as listManufacturers } from '../../api/dao/partManufacturersDao';
 
 const PartsManagement = () => {
   const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [parts, setParts] = useState([]);
+  const [manufacturers, setManufacturers] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedPart, setSelectedPart] = useState(null);
   const [formData, setFormData] = useState({
@@ -51,6 +54,9 @@ const PartsManagement = () => {
 
   useEffect(() => {
     fetchParts();
+    listManufacturers()
+      .then((list) => setManufacturers((list || []).filter((m) => m.is_active !== 0 && m.is_active !== false).map((m) => m.name)))
+      .catch(() => setManufacturers([]));
   }, [t, fetchParts]);
 
   const handleOpenDialog = (part = null) => {
@@ -180,13 +186,25 @@ const PartsManagement = () => {
             fullWidth
             margin="normal"
           />
-          <TextField
-            name="manufacturer"
-            label={t('parts.manufacturer')}
-            value={formData.manufacturer}
-            onChange={handleInputChange}
-            fullWidth
-            margin="normal"
+          <Autocomplete
+            freeSolo
+            options={manufacturers}
+            value={formData.manufacturer || ''}
+            onChange={(event, newValue) => {
+              setFormData(prev => ({ ...prev, manufacturer: typeof newValue === 'string' ? newValue : (newValue || '') }));
+            }}
+            onInputChange={(event, newInputValue) => {
+              setFormData(prev => ({ ...prev, manufacturer: newInputValue }));
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                name="manufacturer"
+                label={t('parts.manufacturer')}
+                fullWidth
+                margin="normal"
+              />
+            )}
           />
           <TextField
             name="price"

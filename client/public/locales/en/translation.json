@@ -323,7 +323,20 @@
     "installedAt": "Installed At (Date)",
     "mileage": "Mileage",
     "purchasedBy": "Purchased By",
-    "addFromImage": "Add from photo"
+    "addFromImage": "Add from photo",
+    "title": "Parts Catalog",
+    "article": "Article",
+    "manufacturer": "Manufacturer",
+    "warranty_period": "Warranty (months)",
+    "add_new": "Add Part",
+    "edit": "Edit Part",
+    "fetch_error": "Failed to load parts",
+    "updated": "Part updated",
+    "created": "Part created",
+    "save_error": "Failed to save part",
+    "confirm_delete": "Delete this part?",
+    "deleted": "Part deleted",
+    "delete_error": "Failed to delete part"
   },
   "services": {
     "myServices": "My Services",

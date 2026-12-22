@@ -123,11 +123,11 @@
 - [x] CRUD `/api/admin/part-manufacturers` в `admin.js`.
 - [x] UI — секція «Виробники запчастин» у `DirectoriesManagement.jsx`.
 
-### B3. Прив'язка існуючих даних до довідників ⏳ НАСТУПНИЙ КРОК
+### B3. Прив'язка існуючих даних до довідників ✅ ВИКОНАНО
 
-- [ ] `vehicles.make/model`: або додати `brand_id`/`model_id` колонки (міграція через `ALTER TABLE` у `ensureSchemaSqliteSync`), або залишити текст + select з автодоповненням. **Вирішити з користувачем.**
-- [ ] `parts.manufacturer`: замінити текстове поле на `manufacturer_id` (select) у `PartsManagement.jsx` + `partsDao.js`.
-- [ ] Оновити форми `VehiclesManagement`/`PartsManagement` відповідно.
+- [x] `parts.manufacturer`: у `PartsManagement.jsx` текстове поле замінено на `Autocomplete freeSolo` зі списком активних виробників з `partManufacturersDao` — можна обрати зі списку або ввести своє (в БД як і раніше пишеться текст `manufacturer`). Додано відсутні ключі `parts.*` (title, article, manufacturer, warranty_period, add_new, edit, fetch_error тощо) у 3 локалях.
+- [x] `vehicles.make/model`: форма `client/src/components/vehicle/VehicleForm.jsx` **вже використовує** `Autocomplete` з даними `client/src/data/vehicleData.js` (`brandModelYears`) — окремої роботи не потрібно. За бажанням пізніше можна синхронізувати `vehicleData.js` з БД-довідником `car_brands`/`car_models` (наприклад, генерувати JSON при seed).
+- [ ] Опційно: імпорт `vehicleData.js` ↔ `car_brands/car_models` (залишити як є, якщо статика влаштовує).
 
 **Критерій готовності Етапу B:** адмін може CRUD-ити марки/моделі/виробників; форми авто і запчастин пропонують значення зі списку.
 
