@@ -52,7 +52,7 @@ const Login = () => {
               navigate('/auth/complete-profile');
               return;
             }
-            navigate('/');
+            navigate(result?.user?.role === 'master' ? '/admin' : '/');
           } catch (err) {
             setError(err.message || t('auth.login_failed'));
           } finally {
@@ -92,7 +92,7 @@ const Login = () => {
       if (result?.usedDefaultPassword) {
         navigate('/auth/change-password');
       } else {
-        navigate('/');
+        navigate(result?.user?.role === 'master' ? '/admin' : '/');
       }
     } catch (err) {
       setError(err.message || 'Login failed');
