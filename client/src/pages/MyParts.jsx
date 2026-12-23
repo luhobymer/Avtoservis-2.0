@@ -458,6 +458,8 @@ const MyParts = () => {
           </Table>
         </TableContainer>
       )}
+
+      {renderOcrDialog()}
     </Container>
   );
 };

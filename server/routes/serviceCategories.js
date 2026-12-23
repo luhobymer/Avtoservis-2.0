@@ -22,7 +22,7 @@ router.get('/', async (_req, res) => {
 router.post('/', auth, async (req, res) => {
   try {
     const role = String(req.user?.role || '').toLowerCase();
-    if (!['master', 'mechanic'].includes(role)) {
+    if (!['admin', 'master_admin', 'master', 'mechanic'].includes(role)) {
       return res.status(403).json({ message: 'Ця дія доступна тільки для майстрів-механіків' });
     }
 

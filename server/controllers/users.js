@@ -2,7 +2,7 @@ const logger = require('../middleware/logger.js');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../db/d1');
 
-const isAdminRole = (role) => role === 'master';
+const isAdminRole = (role) => ['admin', 'master_admin', 'master'].includes(role);
 
 const parseSettingsValue = (value) => {
   if (!value) return null;

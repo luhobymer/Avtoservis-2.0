@@ -54,7 +54,7 @@ const ensureMasterMechanic = async (req, res, next) => {
       return res.status(401).json({ message: 'Немає токена, доступ заборонено' });
     }
 
-    if (req.user.role !== 'master') {
+    if (!['admin', 'master_admin', 'master'].includes(String(req.user.role || '').toLowerCase())) {
       return res.status(403).json({
         message: 'Ця дія доступна тільки для майстрів-механіків',
       });

@@ -12,8 +12,8 @@ const adminAuth = async (req, res, next) => {
     const user = await db.prepare('SELECT id, role FROM users WHERE id = ?').get(req.user.id);
 
     const role = String(user?.role || '').toLowerCase();
-    if (!user || !['master', 'mechanic'].includes(role)) {
-      return res.status(403).json({ msg: 'Access denied. Master privileges required.' });
+    if (!user || !['admin', 'master_admin', 'master', 'mechanic'].includes(role)) {
+      return res.status(403).json({ msg: 'Access denied. Admin privileges required.' });
     }
     next();
   } catch (err) {
@@ -59,7 +59,7 @@ router.put(
   check('name', 'Name is required').optional(),
   check('email', 'Please include a valid email').optional().isEmail(),
   check('phone', 'Phone number is required').optional(),
-  check('role', 'Некоректна роль').optional().isIn(['client', 'master', 'mechanic']),
+  check('role', 'Некоректна роль').optional().isIn(['client', 'master', 'mechanic', 'admin', 'master_admin']),
   controllers.updateUserById
 );
 

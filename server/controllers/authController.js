@@ -34,6 +34,7 @@ const isRoleAllowed = (role) => {
 const isProfileComplete = (user) => {
   if (!user) return false;
   const role = normalizeRole(user.role);
+  if (role === 'admin' || role === 'master_admin') return true;
   if (!isRoleAllowed(role)) return false;
   const firstName = user.first_name || user.firstName || null;
   const lastName = user.last_name || user.lastName || null;

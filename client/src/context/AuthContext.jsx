@@ -77,6 +77,7 @@ const normalizeRoleValue = (value) =>
 
 const isProfileComplete = (profile) => {
   const role = normalizeRoleValue(profile?.role);
+  if (role === 'admin' || role === 'master_admin') return true;
   const allowed = role === 'client' || role === 'master';
   if (!allowed) return false;
   const firstName = profile?.firstName || profile?.first_name;
@@ -97,8 +98,8 @@ export const AuthProvider = ({ children }) => {
 
   const userRole = normalizeRoleValue(user?.role);
   const hasRole = (role) => userRole === normalizeRoleValue(role);
-  const isMaster = () => userRole === 'master' || userRole === 'mechanic';
-  const isAdmin = () => isMaster();
+  const isMaster = () => ['master', 'mechanic', 'master_admin'].includes(userRole);
+  const isAdmin = () => isMaster() || userRole === 'admin';
   const isClient = () => userRole === 'client';
 
   useEffect(() => {

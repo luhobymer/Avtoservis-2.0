@@ -52,7 +52,8 @@ const Login = () => {
               navigate('/auth/complete-profile');
               return;
             }
-            navigate(result?.user?.role === 'master' ? '/admin' : '/');
+            const role = result?.user?.role;
+            navigate(['master', 'mechanic', 'admin', 'master_admin'].includes(role) ? '/admin' : '/');
           } catch (err) {
             setError(err.message || t('auth.login_failed'));
           } finally {
@@ -92,7 +93,8 @@ const Login = () => {
       if (result?.usedDefaultPassword) {
         navigate('/auth/change-password');
       } else {
-        navigate(result?.user?.role === 'master' ? '/admin' : '/');
+        const role = result?.user?.role;
+        navigate(['master', 'mechanic', 'admin', 'master_admin'].includes(role) ? '/admin' : '/');
       }
     } catch (err) {
       setError(err.message || 'Login failed');

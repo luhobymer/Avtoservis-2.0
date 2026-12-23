@@ -17,8 +17,9 @@ const adminAuth = async (req, res, next) => {
     const db = await getDb();
     const user = await db.prepare('SELECT id, role FROM users WHERE id = ?').get(req.user.id);
 
-    if (!user || user.role !== 'master') {
-      return res.status(403).json({ msg: 'Access denied. Master privileges required.' });
+    const role = String(user?.role || '').toLowerCase();
+    if (!user || !['admin', 'master_admin', 'master'].includes(role)) {
+      return res.status(403).json({ msg: 'Access denied. Admin privileges required.' });
     }
     next();
   } catch (err) {
@@ -78,7 +79,7 @@ router.post(
     check('email', 'Please include a valid email').isEmail(),
     check('password', 'Please enter a password with 6 or more characters').isLength({ min: 6 }),
     check('phone', 'Phone number is required').not().isEmpty(),
-    check('role', 'Role is required').isIn(['client', 'master']),
+    check('role', 'Role is required').isIn(['client', 'master', 'mechanic', 'admin', 'master_admin']),
   ],
   async (req, res) => {
     const errors = validationResult(req);
@@ -138,7 +139,7 @@ router.put(
     check('name', 'Name is required').optional(),
     check('email', 'Please include a valid email').optional().isEmail(),
     check('phone', 'Phone number is required').optional(),
-    check('role', 'Role must be client or master').optional().isIn(['client', 'master']),
+    check('role', 'Role must be client, master, mechanic, admin or master_admin').optional().isIn(['client', 'master', 'mechanic', 'admin', 'master_admin']),
   ],
   async (req, res) => {
     const errors = validationResult(req);

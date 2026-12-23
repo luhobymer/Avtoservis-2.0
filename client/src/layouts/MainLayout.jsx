@@ -103,7 +103,7 @@ const MainLayout = () => {
     { text: t('nav.serviceBook', 'Сервісна книга'), icon: <HistoryIcon />, path: '/service-book' },
     { text: t('nav.myParts', 'Мої запчастини'), icon: <BuildIcon />, path: '/my-parts' },
     { text: t('nav.reminders', 'Нагадування'), icon: <AlarmIcon />, path: '/reminders' },
-    ...(isMasterUser
+    ...(typeof isAdmin === 'function' && isAdmin()
       ? [{ text: t('nav.adminPanel', 'Адміністрування'), icon: <AdminPanelSettingsIcon />, path: '/admin' }]
       : []),
     { text: t('nav.profile'), icon: <AccountCircleIcon />, path: '/profile' },

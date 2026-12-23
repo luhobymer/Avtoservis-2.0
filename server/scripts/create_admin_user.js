@@ -20,7 +20,7 @@ async function createAdminUser() {
       `INSERT INTO users (id, email, password, phone, role, name, email_verified, email_verified_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(id, 'admin@avtoservis.local', hash, 'admin', 'master', 'Admin', 1, now, now, now);
+    .run(id, 'admin@avtoservis.local', hash, 'admin', 'admin', 'Admin', 1, now, now, now);
   console.log('Admin user created:', id);
 }
 

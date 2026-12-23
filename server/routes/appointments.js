@@ -40,7 +40,8 @@ router.post(
 
 router.get('/', auth, async (req, res) => {
   try {
-    const isMaster = req.user && req.user.role === 'master';
+    const role = String(req.user?.role || '').toLowerCase();
+    const isMaster = ['master', 'admin', 'master_admin'].includes(role);
     const isAdminView = isMaster && String(req.query.admin || '') === '1';
     const mechanicId = req.query.mechanic_id;
 
@@ -83,7 +84,9 @@ router.put('/:id', auth, async (req, res) => {
       });
     }
 
-    const isMaster = req.user.role === 'master';
+    const isMaster = ['master', 'admin', 'master_admin'].includes(
+      String(req.user.role || '').toLowerCase()
+    );
     const isOwner = existingAppointment.user_id === req.user.id;
 
     if (!isMaster && !isOwner) {
