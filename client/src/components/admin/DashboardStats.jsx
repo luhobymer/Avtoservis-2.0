@@ -49,7 +49,7 @@ const DashboardStats = () => {
     try {
       const [users, vehicles, appointments, serviceRecords] = await Promise.all([
         usersDao.list(),
-        vehiclesDao.list(),
+        vehiclesDao.list({ admin: true }),
         appointmentsDao.listAdmin(),
         serviceRecordsDao.listAdmin()
       ]);
