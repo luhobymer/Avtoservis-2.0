@@ -138,7 +138,7 @@
 
 - [x] `parts.manufacturer`: у `PartsManagement.jsx` текстове поле замінено на `Autocomplete freeSolo` зі списком активних виробників з `partManufacturersDao` — можна обрати зі списку або ввести своє (в БД як і раніше пишеться текст `manufacturer`). Додано відсутні ключі `parts.*` (title, article, manufacturer, warranty_period, add_new, edit, fetch_error тощо) у 3 локалях.
 - [x] `vehicles.make/model`: форма `client/src/components/vehicle/VehicleForm.jsx` **вже використовує** `Autocomplete` з даними `client/src/data/vehicleData.js` (`brandModelYears`) — окремої роботи не потрібно. За бажанням пізніше можна синхронізувати `vehicleData.js` з БД-довідником `car_brands`/`car_models` (наприклад, генерувати JSON при seed).
-- [ ] Опційно: імпорт `vehicleData.js` ↔ `car_brands/car_models` (залишити як є, якщо статика влаштовує).
+- [x] Опційно: імпорт `vehicleData.js` ↔ `car_brands/car_models` — **зроблено**: `car_models` має `start_year`/`end_year`, `GET /api/admin/car-catalog` (auth-only) віддає каталог будь-якому юзеру, `useVehicleCatalog` хук у `VehicleForm`/`VehicleDetails` бере дані з API з fallback на `vehicleData.js`. Імпорт виконано: `server/scripts/import_vehicle_data_api.js` → 62 нові марки, 539 моделей, 12 оновлено з роками (всього 66 марок у файлі). **Відоме дублювання:** сіджена марка `Mercedes-Benz` і імпортована `MercedesBenz` — різні рядки, можна об'єднати вручну в адмінці.
 
 **Критерій готовності Етапу B:** адмін може CRUD-ити марки/моделі/виробників; форми авто і запчастин пропонують значення зі списку.
 
