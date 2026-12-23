@@ -850,6 +850,11 @@
       "update_error": "Error updating user",
       "change_role": "Change role",
       "change_role_confirm": "Are you sure you want to change the user's role?",
+      "change_password": "Change password",
+      "new_password": "New password",
+      "password_updated": "Password changed successfully",
+      "password_min_length": "Password must be at least 6 characters",
+      "password_update_error": "Failed to change password",
       "roles": {
         "master": "Master",
         "client": "Client"

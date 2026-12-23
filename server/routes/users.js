@@ -60,6 +60,7 @@ router.put(
   check('email', 'Please include a valid email').optional().isEmail(),
   check('phone', 'Phone number is required').optional(),
   check('role', 'Некоректна роль').optional().isIn(['client', 'master', 'mechanic', 'admin', 'master_admin']),
+  check('password', 'Пароль повинен містити щонайменше 6 символів').optional().isLength({ min: 6 }),
   controllers.updateUserById
 );
 

@@ -29,6 +29,11 @@ export async function updateRole(userId, role) {
   return true
 }
 
+export async function updatePassword(userId, password) {
+  await axiosAuth.put(`/api/users/${userId}`, { password })
+  return true
+}
+
 export async function createUser(payload) {
   const body = {
     name: payload.name,

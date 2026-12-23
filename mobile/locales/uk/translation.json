@@ -846,6 +846,11 @@
       "update_error": "Помилка оновлення користувача",
       "change_role": "Змінити роль",
       "change_role_confirm": "Ви впевнені, що хочете змінити роль користувача?",
+      "change_password": "Змінити пароль",
+      "new_password": "Новий пароль",
+      "password_updated": "Пароль успішно змінено",
+      "password_min_length": "Пароль повинен містити щонайменше 6 символів",
+      "password_update_error": "Помилка зміни пароля",
       "roles": {
         "master": "Майстер",
         "client": "Клієнт"

@@ -159,6 +159,11 @@ const getUserById = async (req, res) => {
 const updateUserById = async (req, res) => {
   try {
     const { name, email, phone, role, password } = req.body;
+
+    if (typeof password !== 'undefined' && password !== null && String(password).length < 6) {
+      return res.status(400).json({ msg: 'Password must be at least 6 characters' });
+    }
+
     const db = await getDb();
     const user = await db.prepare('SELECT id FROM users WHERE id = ?').get(req.params.id);
 

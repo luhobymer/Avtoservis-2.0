@@ -76,10 +76,20 @@ export async function update(id, payload) {
     phone: payload.phone,
     role: payload.role
   };
+  if (payload.password) {
+    body.password = payload.password;
+  }
 
   await requestJson(`/api/users/${id}`, {
     method: 'PUT',
     body
+  });
+}
+
+export async function updatePassword(id, password) {
+  await requestJson(`/api/users/${id}`, {
+    method: 'PUT',
+    body: { password }
   });
 }
 

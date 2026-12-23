@@ -859,6 +859,11 @@
       "update_error": "Ошибка обновления пользователя",
       "change_role": "Изменить роль",
       "change_role_confirm": "Вы уверены, что хотите изменить роль пользователя?",
+      "change_password": "Изменить пароль",
+      "new_password": "Новый пароль",
+      "password_updated": "Пароль успешно изменён",
+      "password_min_length": "Пароль должен содержать не менее 6 символов",
+      "password_update_error": "Ошибка смены пароля",
       "roles": {
         "master": "Мастер",
         "client": "Клиент"

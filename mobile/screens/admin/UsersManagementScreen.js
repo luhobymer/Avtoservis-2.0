@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, TextInput } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, TextInput, Modal } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { useTranslation } from 'react-i18next';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -18,6 +18,9 @@ export default function UsersManagementScreen({ navigation }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [passwordTarget, setPasswordTarget] = useState(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
   
 
   useEffect(() => {
@@ -82,6 +85,38 @@ export default function UsersManagementScreen({ navigation }) {
         }
       ]
     );
+  };
+
+  const handleOpenPasswordModal = (user) => {
+    setPasswordTarget(user);
+    setNewPassword('');
+  };
+
+  const handleClosePasswordModal = () => {
+    if (passwordSaving) return;
+    setPasswordTarget(null);
+    setNewPassword('');
+  };
+
+  const handleSubmitPassword = async () => {
+    if (!passwordTarget) return;
+    const password = String(newPassword || '');
+    if (password.length < 6) {
+      Alert.alert(t('common.error'), t('admin.users.password_min_length'));
+      return;
+    }
+    try {
+      setPasswordSaving(true);
+      await usersDao.updatePassword(passwordTarget.id, password);
+      setPasswordTarget(null);
+      setNewPassword('');
+      Alert.alert(t('common.success'), t('admin.users.password_updated'));
+    } catch (error) {
+      console.error('Failed to change password:', error);
+      Alert.alert(t('common.error'), t('admin.users.password_update_error'));
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   const handleChangeRole = async (user) => {
@@ -150,6 +185,9 @@ export default function UsersManagementScreen({ navigation }) {
           </TouchableOpacity>
           <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#1976d2', opacity: updating ? 0.6 : 1 }]} disabled={updating} onPress={() => handleChangeRole(item)}>
             <Text style={styles.actionText}>{t('admin.users.change_role')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#ed6c02', opacity: updating || passwordSaving ? 0.6 : 1 }]} disabled={updating || passwordSaving} onPress={() => handleOpenPasswordModal(item)}>
+            <Text style={styles.actionText}>{t('admin.users.change_password')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -256,6 +294,48 @@ export default function UsersManagementScreen({ navigation }) {
       >
         <Ionicons name="add" size={24} color="#fff" />
       </TouchableOpacity>
+      <Modal
+        visible={!!passwordTarget}
+        transparent
+        animationType="fade"
+        onRequestClose={handleClosePasswordModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>
+              {t('admin.users.change_password')}: {passwordTarget?.name || passwordTarget?.email}
+            </Text>
+            <TextInput
+              style={styles.modalInput}
+              placeholder={t('admin.users.new_password')}
+              placeholderTextColor="#999"
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={newPassword}
+              onChangeText={setNewPassword}
+            />
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonCancel]}
+                onPress={handleClosePasswordModal}
+                disabled={passwordSaving}
+              >
+                <Text style={styles.modalButtonCancelText}>{t('common.cancel')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonConfirm]}
+                onPress={handleSubmitPassword}
+                disabled={passwordSaving}
+              >
+                <Text style={styles.modalButtonConfirmText}>
+                  {passwordSaving ? '...' : t('common.save')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -358,6 +438,57 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    width: '100%',
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    marginBottom: 16,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  modalButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    marginLeft: 8,
+  },
+  modalButtonCancel: {
+    backgroundColor: '#e0e0e0',
+  },
+  modalButtonCancelText: {
+    color: '#333',
+    fontWeight: '600',
+  },
+  modalButtonConfirm: {
+    backgroundColor: '#ed6c02',
+  },
+  modalButtonConfirmText: {
+    color: '#fff',
+    fontWeight: '600',
   },
   unsyncedTag: {
     marginLeft: 36,

@@ -37,6 +37,10 @@ const UsersManagement = () => {
   const [users, setUsers] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [passwordDialogUser, setPasswordDialogUser] = useState(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordError, setPasswordError] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -63,6 +67,7 @@ const UsersManagement = () => {
   };
 
   const handleOpenDialog = (user = null) => {
+    setError(null);
     if (user) {
       setSelectedUser(user);
       setFormData({
@@ -100,12 +105,19 @@ const UsersManagement = () => {
   const handleSubmit = async () => {
     try {
       if (selectedUser) {
+        if (formData.password && String(formData.password).length < 6) {
+          setError(t('auth.passwordMin', 'Пароль повинен містити щонайменше 6 символів'));
+          return;
+        }
         const updatePayload = {
           name: formData.name,
           email: formData.email,
           phone: formData.phone,
           role: formData.role
         };
+        if (formData.password) {
+          updatePayload.password = formData.password;
+        }
         await usersDao.update(selectedUser.id, updatePayload);
       } else {
         if (!formData.password || String(formData.password).length < 6) {
@@ -124,6 +136,35 @@ const UsersManagement = () => {
       handleCloseDialog();
     } catch (err) {
       setError(err.message || 'Failed to save user');
+    }
+  };
+
+  const handleOpenPasswordDialog = (user) => {
+    setError(null);
+    setSuccessMsg(null);
+    setPasswordError(null);
+    setNewPassword('');
+    setPasswordDialogUser(user);
+  };
+
+  const handleClosePasswordDialog = () => {
+    setPasswordDialogUser(null);
+    setNewPassword('');
+    setPasswordError(null);
+  };
+
+  const handleSubmitPassword = async () => {
+    if (!passwordDialogUser) return;
+    if (!newPassword || String(newPassword).length < 6) {
+      setPasswordError(t('admin.passwordMinLength'));
+      return;
+    }
+    try {
+      await usersDao.updatePassword(passwordDialogUser.id, newPassword);
+      setSuccessMsg(t('admin.passwordUpdated'));
+      handleClosePasswordDialog();
+    } catch (err) {
+      setPasswordError(err.message || 'Failed to change password');
     }
   };
 
@@ -167,6 +208,11 @@ const UsersManagement = () => {
           {error}
         </Alert>
       )}
+      {successMsg && (
+        <Alert severity="success" sx={{ mb: 3 }} onClose={() => setSuccessMsg(null)}>
+          {successMsg}
+        </Alert>
+      )}
       
       {users.length === 0 ? (
         <Alert severity="info">{t('admin.noUsers')}</Alert>
@@ -202,6 +248,13 @@ const UsersManagement = () => {
                       sx={{ mr: 1 }}
                     >
                       {t('common.edit')}
+                    </Button>
+                    <Button
+                      size="small"
+                      onClick={() => handleOpenPasswordDialog(user)}
+                      sx={{ mr: 1 }}
+                    >
+                      {t('admin.changePassword')}
                     </Button>
                     <Button 
                       size="small" 
@@ -274,24 +327,57 @@ const UsersManagement = () => {
                 </Select>
               </FormControl>
             </Grid>
-            {!selectedUser && (
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label={t('auth.password')}
-                  name="password"
-                  type="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  margin="normal"
-                />
-              </Grid>
-            )}
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label={t('auth.password')}
+                name="password"
+                type="password"
+                value={formData.password}
+                onChange={handleChange}
+                margin="normal"
+                required={!selectedUser}
+                helperText={selectedUser ? t('auth.leaveBlankPassword') : t('auth.passwordMin', 'Мінімум 6 символів')}
+              />
+            </Grid>
           </Grid>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCloseDialog}>{t('common.cancel')}</Button>
           <Button onClick={handleSubmit} variant="contained">
+            {t('common.save')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Change Password Dialog */}
+      <Dialog open={!!passwordDialogUser} onClose={handleClosePasswordDialog}>
+        <DialogTitle>
+          {t('admin.changePassword')}: {passwordDialogUser?.name || passwordDialogUser?.email}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            {t('admin.changePasswordDesc')}
+          </DialogContentText>
+          {passwordError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {passwordError}
+            </Alert>
+          )}
+          <TextField
+            fullWidth
+            label={t('auth.newPassword')}
+            name="newPassword"
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            margin="normal"
+            autoFocus
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleClosePasswordDialog}>{t('common.cancel')}</Button>
+          <Button onClick={handleSubmitPassword} variant="contained">
             {t('common.save')}
           </Button>
         </DialogActions>
