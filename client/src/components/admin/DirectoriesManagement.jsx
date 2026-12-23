@@ -412,7 +412,7 @@ const DirectoriesManagement = () => {
           {brandDialog.selected ? t('admin.editBrand', 'Редагувати марку') : t('admin.newBrand', 'Нова марка')}
         </DialogTitle>
         <DialogContent>
-          {localizedFields(brandDialog.form, onFormChange((f) => setBrandDialog((p) => ({ ...p, form: f(p.form) }))), onActiveChange((f) => setBrandDialog((p) => ({ ...p, form: f(p.form) })))}
+          {localizedFields(brandDialog.form, onFormChange((f) => setBrandDialog((p) => ({ ...p, form: f(p.form) }))), onActiveChange((f) => setBrandDialog((p) => ({ ...p, form: f(p.form) }))))}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setBrandDialog({ open: false, selected: null, form: emptyLocalizedForm })}>{t('common.cancel')}</Button>
@@ -426,7 +426,7 @@ const DirectoriesManagement = () => {
           {modelDialog.selected ? t('admin.editModel', 'Редагувати модель') : t('admin.newModel', 'Нова модель')}
         </DialogTitle>
         <DialogContent>
-          {localizedFields(modelDialog.form, onFormChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) }))), onActiveChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) })))}
+          {localizedFields(modelDialog.form, onFormChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) }))), onActiveChange((f) => setModelDialog((p) => ({ ...p, form: f(p.form) }))))}
           <Box sx={{ display: 'flex', gap: 2 }}>
             <TextField
               fullWidth margin="normal" type="number"
