@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as servicesDao from '../../api/dao/servicesDao';
+import * as serviceCategoriesDao from '../../api/dao/serviceCategoriesDao';
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Alert,
   Box,
   Button,
@@ -12,8 +16,13 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  FormControl,
   FormControlLabel,
+  IconButton,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -21,14 +30,19 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import EditIcon from '@mui/icons-material/Edit';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 const emptyForm = {
   name: '',
   description: '',
   price: '',
   duration: '',
+  category_id: '',
   is_active: true,
 };
 
@@ -48,6 +62,7 @@ const ServicesManagement = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -58,8 +73,12 @@ const ServicesManagement = () => {
     setLoading(true);
     setError(null);
     try {
-      const list = await servicesDao.list();
+      const [list, categoryList] = await Promise.all([
+        servicesDao.list(),
+        serviceCategoriesDao.listServiceCategories().catch(() => []),
+      ]);
       setItems(list);
+      setCategories(categoryList || []);
     } catch (e) {
       setItems([]);
       setError(e?.message || 'Failed to load services');
@@ -72,9 +91,34 @@ const ServicesManagement = () => {
     load();
   }, []);
 
-  const openCreate = () => {
+  const grouped = useMemo(() => {
+    const groups = categories.map((category) => ({
+      category,
+      services: [],
+    }));
+    const byId = new Map(groups.map((g) => [String(g.category.id), g]));
+    const uncategorized = [];
+
+    items.forEach((service) => {
+      const key = service.category_id != null ? String(service.category_id) : null;
+      const group = key ? byId.get(key) : null;
+      if (group) {
+        group.services.push(service);
+      } else {
+        uncategorized.push(service);
+      }
+    });
+
+    if (uncategorized.length > 0 || groups.length === 0) {
+      groups.push({ category: null, services: uncategorized });
+    }
+
+    return groups;
+  }, [items, categories]);
+
+  const openCreate = (categoryId = '') => {
     setSelected(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, category_id: categoryId || '' });
     setOpen(true);
   };
 
@@ -85,6 +129,7 @@ const ServicesManagement = () => {
       description: row.description || '',
       price: row.price_text ?? (row.price ?? ''),
       duration: row.duration_text ?? (row.duration ?? ''),
+      category_id: row.category_id != null ? String(row.category_id) : '',
       is_active: row.is_active !== false,
     });
     setOpen(true);
@@ -113,6 +158,7 @@ const ServicesManagement = () => {
         price_text: priceParsed.text,
         duration: durationParsed.number,
         duration_text: durationParsed.text,
+        category_id: form.category_id || null,
         is_active: Boolean(form.is_active),
       };
       if (!payload.name) {
@@ -156,7 +202,7 @@ const ServicesManagement = () => {
     <Paper elevation={3} sx={{ p: 3, mt: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h5">{title}</Typography>
-        <Button variant="contained" onClick={openCreate}>
+        <Button variant="contained" onClick={() => openCreate()}>
           {t('master.addService', 'Додати послугу')}
         </Button>
       </Box>
@@ -168,40 +214,73 @@ const ServicesManagement = () => {
         </Alert>
       )}
 
-      {items.length === 0 ? (
+      {items.length === 0 && categories.length === 0 ? (
         <Alert severity="info">{t('master.noServices', 'Немає послуг')}</Alert>
       ) : (
-        <TableContainer component={Paper}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>{t('service.name', 'Назва')}</TableCell>
-                <TableCell>{t('service.price', 'Ціна')}</TableCell>
-                <TableCell>{t('service.duration', 'Тривалість')}</TableCell>
-                <TableCell>{t('service.active', 'Активна')}</TableCell>
-                <TableCell align="right">{t('common.actions')}</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {items.map((row) => (
-                <TableRow key={row.id} hover>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell>{row.price_text || row.price || ''}</TableCell>
-                  <TableCell>{row.duration_text || row.duration || ''}</TableCell>
-                  <TableCell>{row.is_active ? '✓' : ''}</TableCell>
-                  <TableCell align="right">
-                    <Button size="small" onClick={() => openEdit(row)} sx={{ mr: 1 }}>
-                      {t('common.edit')}
-                    </Button>
-                    <Button size="small" color="error" onClick={() => remove(row)}>
-                      {t('common.delete')}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        grouped.map((group) => (
+          <Accordion key={group.category ? group.category.id : '__none__'} disableGutters>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}>
+                <Typography sx={{ flexGrow: 1 }}>
+                  {group.category ? group.category.name : t('services.noCategory', 'Без категорії')}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mr: 2 }}>
+                  {t('admin.servicesCount', { count: group.services.length })}
+                </Typography>
+              </Box>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => openCreate(group.category ? String(group.category.id) : '')}
+                >
+                  {t('master.addService', 'Додати послугу')}
+                </Button>
+              </Box>
+              {group.services.length === 0 ? (
+                <Alert severity="info">{t('master.noServices', 'Немає послуг')}</Alert>
+              ) : (
+                <TableContainer component={Paper} variant="outlined">
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>{t('service.name', 'Назва')}</TableCell>
+                        <TableCell>{t('service.price', 'Ціна')}</TableCell>
+                        <TableCell>{t('service.duration', 'Тривалість')}</TableCell>
+                        <TableCell>{t('service.active', 'Активна')}</TableCell>
+                        <TableCell align="right">{t('common.actions')}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {group.services.map((row) => (
+                        <TableRow key={row.id} hover>
+                          <TableCell>{row.name}</TableCell>
+                          <TableCell>{row.price_text || row.price || ''}</TableCell>
+                          <TableCell>{row.duration_text || row.duration || ''}</TableCell>
+                          <TableCell>{row.is_active ? '✓' : ''}</TableCell>
+                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                            <Tooltip title={t('common.edit')}>
+                              <IconButton size="small" onClick={() => openEdit(row)}>
+                                <EditIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={t('common.delete')}>
+                              <IconButton size="small" color="error" onClick={() => remove(row)}>
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </AccordionDetails>
+          </Accordion>
+        ))
       )}
 
       <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
@@ -227,6 +306,22 @@ const ServicesManagement = () => {
             multiline
             rows={3}
           />
+          <FormControl fullWidth margin="normal">
+            <InputLabel>{t('services.category', 'Категорія')}</InputLabel>
+            <Select
+              name="category_id"
+              value={form.category_id}
+              label={t('services.category', 'Категорія')}
+              onChange={onChange}
+            >
+              <MenuItem value="">{t('services.noCategory', 'Без категорії')}</MenuItem>
+              {categories.map((category) => (
+                <MenuItem key={category.id} value={String(category.id)}>
+                  {category.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
           <Box sx={{ display: 'flex', gap: 2 }}>
             <TextField
               fullWidth

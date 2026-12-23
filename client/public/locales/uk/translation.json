@@ -450,6 +450,7 @@
     "noModels": "Немає моделей",
     "confirmDeleteModel": "Видалити модель?",
     "modelsCount": "Моделей: {{count}}",
+    "servicesCount": "Послуг: {{count}}",
     "addManufacturer": "Додати виробника",
     "newManufacturer": "Новий виробник",
     "editManufacturer": "Редагувати виробника",

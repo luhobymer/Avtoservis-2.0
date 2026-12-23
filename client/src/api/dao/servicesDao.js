@@ -117,7 +117,7 @@ export async function update(id, payload) {
     duration_text: payload.duration_text !== undefined ? (payload.duration_text == null ? null : String(payload.duration_text)) : undefined,
     is_active: payload.is_active === undefined ? undefined : Boolean(payload.is_active),
     service_station_id: payload.service_station_id || payload.station_id || undefined,
-    category_id: payload.category_id || undefined
+    category_id: payload.category_id === undefined ? undefined : payload.category_id
   };
 
   await requestJson(`/api/services/${encodeURIComponent(id)}`, {

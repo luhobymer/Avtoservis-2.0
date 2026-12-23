@@ -436,6 +436,7 @@
     "noModels": "No models",
     "confirmDeleteModel": "Delete this model?",
     "modelsCount": "Models: {{count}}",
+    "servicesCount": "Services: {{count}}",
     "addManufacturer": "Add Manufacturer",
     "newManufacturer": "New Manufacturer",
     "editManufacturer": "Edit Manufacturer",
