@@ -26,7 +26,8 @@ import DirectoriesManagement from '../components/admin/DirectoriesManagement';
 
 const AdminPanel = () => {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
+  const isAppAdmin = String(user?.role || '').toLowerCase() === 'admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = Number.parseInt(searchParams.get('tab') ?? '', 10);
   const [activeTab, setActiveTab] = useState(
@@ -57,6 +58,7 @@ const AdminPanel = () => {
         </Typography>
         <Divider sx={{ mb: 3 }} />
 
+        {!isAppAdmin && (
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
           <Tabs
             value={activeTab}
@@ -77,6 +79,7 @@ const AdminPanel = () => {
             <Tab label={t('admin.insurance')} id="tab-9" />
           </Tabs>
         </Box>
+        )}
 
         {/* Tab Panels */}
         <div role="tabpanel" hidden={activeTab !== 0}>
