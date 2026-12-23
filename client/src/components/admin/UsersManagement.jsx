@@ -225,7 +225,7 @@ const UsersManagement = () => {
                 <TableCell>{t('auth.email')}</TableCell>
                 <TableCell>{t('auth.phone')}</TableCell>
                 <TableCell>{t('auth.role')}</TableCell>
-                <TableCell align="right">{t('common.actions')}</TableCell>
+                <TableCell align="right" sx={{ minWidth: 300, whiteSpace: 'nowrap' }}>{t('common.actions')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -241,25 +241,26 @@ const UsersManagement = () => {
                       size="small"
                     />
                   </TableCell>
-                  <TableCell align="right">
-                    <Button 
-                      size="small" 
+                  <TableCell align="right" sx={{ minWidth: 300, whiteSpace: 'nowrap' }}>
+                    <Button
+                      size="small"
                       onClick={() => handleOpenDialog(user)}
-                      sx={{ mr: 1 }}
+                      sx={{ mr: 1, whiteSpace: 'nowrap', px: 1.5 }}
                     >
                       {t('common.edit')}
                     </Button>
                     <Button
                       size="small"
                       onClick={() => handleOpenPasswordDialog(user)}
-                      sx={{ mr: 1 }}
+                      sx={{ mr: 1, whiteSpace: 'nowrap', px: 1.5 }}
                     >
                       {t('admin.changePassword')}
                     </Button>
-                    <Button 
-                      size="small" 
-                      color="error" 
+                    <Button
+                      size="small"
+                      color="error"
                       onClick={() => handleDeleteUser(user.id)}
+                      sx={{ whiteSpace: 'nowrap', px: 1.5 }}
                     >
                       {t('common.delete')}
                     </Button>
