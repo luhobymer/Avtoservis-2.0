@@ -25,6 +25,9 @@ import AlarmIcon from '@mui/icons-material/Alarm';
 import HistoryIcon from '@mui/icons-material/History';
 import ForumIcon from '@mui/icons-material/Forum';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import StoreIcon from '@mui/icons-material/Store';
+import CategoryIcon from '@mui/icons-material/Category';
+import HealthAndSafetyIcon from '@mui/icons-material/HealthAndSafety';
 
 const MainLayout = () => {
   const { t } = useTranslation();
@@ -81,7 +84,25 @@ const MainLayout = () => {
         ? isAdmin()
         : false;
 
-  const menuItems = [
+  const isAppAdmin = String(user?.role || '').toLowerCase() === 'admin';
+
+  const adminMenuItems = [
+    { text: t('admin.dashboard'), icon: <DashboardIcon />, path: '/admin?tab=0' },
+    { text: t('admin.stations'), icon: <StoreIcon />, path: '/admin?tab=1' },
+    { text: t('admin.services'), icon: <EditIcon />, path: '/admin?tab=2' },
+    { text: t('admin.directories'), icon: <CategoryIcon />, path: '/admin?tab=3' },
+    { text: t('admin.users'), icon: <PeopleIcon />, path: '/admin?tab=4' },
+    { text: t('admin.vehicles'), icon: <DirectionsCarIcon />, path: '/admin?tab=5' },
+    { text: t('admin.appointments'), icon: <EventIcon />, path: '/admin?tab=6' },
+    { text: t('admin.serviceRecords'), icon: <HistoryIcon />, path: '/admin?tab=7' },
+    { text: t('admin.parts'), icon: <BuildIcon />, path: '/admin?tab=8' },
+    { text: t('admin.insurance'), icon: <HealthAndSafetyIcon />, path: '/admin?tab=9' },
+    { text: t('nav.profile'), icon: <AccountCircleIcon />, path: '/profile' },
+  ];
+
+  const menuItems = isAppAdmin
+    ? adminMenuItems
+    : [
     { text: isMasterUser ? t('nav.masterDashboard', 'Робочий простір') : t('nav.dashboard'), icon: <DashboardIcon />, path: '/' },
     { text: t('nav.vehicles'), icon: <DirectionsCarIcon />, path: '/vehicles' },
     {
@@ -109,7 +130,12 @@ const MainLayout = () => {
     { text: t('nav.profile'), icon: <AccountCircleIcon />, path: '/profile' },
   ];
 
-  const mobileNavItems = [
+  const mobileNavItems = isAppAdmin
+    ? [
+        { label: t('admin.dashboard'), icon: <DashboardIcon />, path: '/admin' },
+        { label: t('nav.profile'), icon: <AccountCircleIcon />, path: '/profile' },
+      ]
+    : [
     {
       label: isMasterUser ? t('nav.masterDashboard', 'Робочий простір') : t('nav.dashboard'),
       icon: <DashboardIcon />,
@@ -129,6 +155,7 @@ const MainLayout = () => {
     if (pathname.startsWith('/appointments')) return '/appointments';
     if (pathname.startsWith('/notifications')) return '/notifications';
     if (pathname.startsWith('/service-book')) return '/service-book';
+    if (pathname.startsWith('/admin')) return '/admin';
     if (pathname.startsWith('/profile')) return '/profile';
     return false;
   };
@@ -163,7 +190,11 @@ const MainLayout = () => {
               navigate(item.path);
               setMobileOpen(false);
             }}
-            selected={location.pathname === item.path}
+            selected={
+              item.path.includes('?')
+                ? location.pathname + location.search === item.path
+                : location.pathname === item.path
+            }
             sx={{
               margin: '4px 8px',
               borderRadius: '8px',

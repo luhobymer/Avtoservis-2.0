@@ -48,8 +48,11 @@ import useAuth from './context/useAuth';
 import { getUserSettings } from './api/dao/userSettingsDao';
 
 const HomePage = () => {
-  const { isMaster } = useAuth();
+  const { isMaster, user } = useAuth();
   const isMasterUser = typeof isMaster === 'function' ? isMaster() : false;
+  if (String(user?.role || '').toLowerCase() === 'admin') {
+    return <Navigate to="/admin" replace />;
+  }
   return isMasterUser ? <MasterDashboard /> : <Dashboard />;
 };
 

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/useAuth';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import {
   Container,
   Typography,
@@ -27,7 +27,17 @@ import DirectoriesManagement from '../components/admin/DirectoriesManagement';
 const AdminPanel = () => {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = Number.parseInt(searchParams.get('tab') ?? '', 10);
+  const [activeTab, setActiveTab] = useState(
+    Number.isFinite(tabFromUrl) && tabFromUrl >= 0 && tabFromUrl <= 9 ? tabFromUrl : 0
+  );
+
+  useEffect(() => {
+    if (Number.isFinite(tabFromUrl) && tabFromUrl >= 0 && tabFromUrl <= 9) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
 
   // Redirect if not master-mechanic (єдиний "адмін")
   if (!isAdmin()) {
@@ -36,6 +46,7 @@ const AdminPanel = () => {
 
   const handleTabChange = (event, newValue) => {
     setActiveTab(newValue);
+    setSearchParams({ tab: String(newValue) }, { replace: true });
   };
 
   return (
