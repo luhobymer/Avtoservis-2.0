@@ -256,7 +256,7 @@ exports.getUserAppointments = async (req, res) => {
     }
 
     const role = String(req.user?.role || '').toLowerCase();
-    const canViewOtherUser = ['admin', 'master'].includes(role);
+    const canViewOtherUser = ['admin', 'master', 'master_admin'].includes(role);
     const requestedUserId = req.query.user_id ? String(req.query.user_id) : '';
     const effectiveUserId = canViewOtherUser && requestedUserId ? requestedUserId : String(req.user.id);
 
@@ -368,7 +368,7 @@ exports.getMechanicAppointments = async (req, res) => {
     const role = String(req.user?.role || '').toLowerCase();
     const currentUserId = req.user?.id ? String(req.user.id) : '';
     const requestedId = String(requestedMechanicId);
-    const canViewOtherMechanic = ['admin', 'master'].includes(role);
+    const canViewOtherMechanic = ['admin', 'master', 'master_admin'].includes(role);
     if (currentUserId && requestedId && requestedId !== currentUserId && !canViewOtherMechanic) {
       return res.status(403).json({ message: 'Недостатньо прав для перегляду записів іншого механіка' });
     }
@@ -430,7 +430,7 @@ exports.createAppointment = async (req, res) => {
     } = req.body;
 
     let effectiveUserId = req.user.id;
-    if (req.user && ['master', 'admin', 'mechanic'].includes(req.user.role || '')) {
+    if (req.user && ['master', 'admin', 'mechanic', 'master_admin'].includes(req.user.role || '')) {
       effectiveUserId = user_id ? String(user_id) : null;
     }
 
@@ -648,7 +648,7 @@ exports.updateAppointmentStatus = async (req, res) => {
     }
 
     const role = String(req.user?.role || '').toLowerCase();
-    const isMasterLike = ['master', 'mechanic', 'admin'].includes(role);
+    const isMasterLike = ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
     const isOwner = String(before.user_id || '') === String(req.user?.id || '');
     const nextStatusRequested = status != null ? String(status) : '';
 
@@ -897,7 +897,7 @@ exports.deleteAppointment = async (req, res) => {
     }
 
     const role = String(req.user?.role || '').toLowerCase();
-    const isMasterLike = ['master', 'mechanic', 'admin'].includes(role);
+    const isMasterLike = ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
     if (!isMasterLike) {
       return res.status(403).json({ message: 'Доступ заборонено' });
     }

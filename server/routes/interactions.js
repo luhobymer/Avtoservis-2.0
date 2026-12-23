@@ -7,7 +7,7 @@ const logger = require('../middleware/logger.js');
 
 const isPrivileged = (user) => {
   const role = String(user?.role || '').toLowerCase();
-  return role === 'master' || role === 'mechanic';
+  return ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
 };
 
 router.get('/conversations', auth, async (req, res) => {

@@ -3,7 +3,7 @@ const { getDb } = require('../db/d1');
 
 const isPrivileged = (user) => {
   const role = String(user?.role || '').toLowerCase();
-  return role === 'master' || role === 'mechanic';
+  return ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
 };
 
 const normalizeIds = (value) => {

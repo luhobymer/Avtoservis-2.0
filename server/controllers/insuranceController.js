@@ -3,7 +3,7 @@ const { getDb } = require('../db/d1');
 
 const normalizeRole = (role) => String(role || '').toLowerCase();
 
-const isPrivileged = (role) => ['master', 'admin'].includes(normalizeRole(role));
+const isPrivileged = (role) => ['master', 'admin', 'master_admin'].includes(normalizeRole(role));
 
 const resolveVehicleOwner = async (db, vin) => {
   if (!vin) return null;

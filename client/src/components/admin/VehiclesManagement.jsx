@@ -63,7 +63,7 @@ const VehiclesManagement = () => {
     setLoading(true);
     setError(null);
     try {
-      const list = await vehiclesDao.list();
+      const list = await vehiclesDao.list({ admin: true });
       setVehicles(list.map(v => ({ ...v, lastService: null })));
     } catch (err) {
       setVehicles([]);

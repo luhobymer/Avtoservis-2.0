@@ -120,7 +120,7 @@ const getUserById = async (req, res) => {
     const requesterRole = String(req.user?.role || '').toLowerCase();
 
     if (requestedId !== requesterId && !isAdminRole(requesterRole)) {
-      const canViewClient = ['master', 'mechanic'].includes(requesterRole);
+      const canViewClient = ['master', 'mechanic', 'master_admin'].includes(requesterRole);
       if (!canViewClient) {
         return res.status(403).json({ msg: 'Access denied' });
       }

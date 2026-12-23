@@ -79,7 +79,7 @@ async function getMechanicsBusyColumns(db) {
 router.get('/busy-status', auth, async (req, res) => {
   try {
     const role = String(req.user?.role || '').toLowerCase();
-    const canViewOtherMechanic = ['admin', 'master'].includes(role);
+    const canViewOtherMechanic = ['admin', 'master', 'mechanic', 'master_admin'].includes(role);
     const requestedMechanicId = req.query.mechanic_id ? String(req.query.mechanic_id) : '';
 
     const db = await getDb();
@@ -131,7 +131,7 @@ router.post('/busy-status', auth, async (req, res) => {
   try {
     const { mechanic_id, busy_until, busy_reason } = req.body;
     const role = String(req.user?.role || '').toLowerCase();
-    const canSetOtherMechanic = ['admin', 'master'].includes(role);
+    const canSetOtherMechanic = ['admin', 'master', 'mechanic', 'master_admin'].includes(role);
 
     const db = await getDb();
 
@@ -181,7 +181,7 @@ router.post('/busy-status', auth, async (req, res) => {
 router.get('/working-hours', auth, async (req, res) => {
   try {
     const role = String(req.user?.role || '').toLowerCase();
-    const canViewOtherMaster = ['admin', 'master', 'mechanic'].includes(role);
+    const canViewOtherMaster = ['admin', 'master', 'master_admin'].includes(role);
     const requestedMasterId = req.query.master_id ? String(req.query.master_id) : '';
 
     const db = await getDb();
@@ -208,7 +208,7 @@ router.get('/working-hours', auth, async (req, res) => {
       .all(effectiveMasterId);
 
     if (!rows || rows.length === 0) {
-      if (['admin', 'master', 'mechanic'].includes(role) && effectiveMasterId === String(req.user?.id || '')) {
+      if (['admin', 'master', 'master_admin'].includes(role) && effectiveMasterId === String(req.user?.id || '')) {
         const seeded = await seedDefaultWorkingHours(db, effectiveMasterId);
         return res.json(seeded);
       }
@@ -236,7 +236,7 @@ router.get('/working-hours', auth, async (req, res) => {
 router.post('/working-hours', auth, async (req, res) => {
   try {
     const role = String(req.user?.role || '').toLowerCase();
-    const canSetOtherMaster = ['admin', 'master', 'mechanic'].includes(role);
+    const canSetOtherMaster = ['admin', 'master', 'master_admin'].includes(role);
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const requestedMasterId = body.master_id ? String(body.master_id) : '';

@@ -10,7 +10,7 @@ function ensurePrivileged(req, res, next) {
       return res.status(401).json({ message: 'Немає токена, доступ заборонено' });
     }
     const role = String(req.user.role || '').toLowerCase();
-    if (!['master', 'mechanic', 'admin'].includes(role)) {
+    if (!['master', 'mechanic', 'admin', 'master_admin'].includes(role)) {
       return res.status(403).json({ message: 'Ця дія доступна тільки для майстрів-механіків' });
     }
     return next();

@@ -82,7 +82,7 @@ const getVehicleById = async (req, res) => {
     const identifier = req.params.id;
     let data = null;
 
-    if (['master', 'mechanic', 'admin'].includes(req.user.role)) {
+    if (['master', 'mechanic', 'admin', 'master_admin'].includes(req.user.role)) {
       data = await db
         .prepare('SELECT * FROM vehicles WHERE id = ? OR vin = ?')
         .get(identifier, identifier);
@@ -94,7 +94,7 @@ const getVehicleById = async (req, res) => {
         .get(identifier, identifier, req.user.id);
     }
 
-    if (!data && ['master', 'mechanic'].includes(req.user.role)) {
+    if (!data && ['master', 'mechanic', 'master_admin'].includes(req.user.role)) {
       data = await db
         .prepare(`
           SELECT v.* FROM vehicles v
@@ -123,7 +123,7 @@ const getVehicleById = async (req, res) => {
     let data = null;
 
     // Якщо користувач майстер/адмін або передано VIN / id
-    if (['master', 'mechanic', 'admin'].includes(req.user.role)) {
+    if (['master', 'mechanic', 'admin', 'master_admin'].includes(req.user.role)) {
       data = await db
         .prepare('SELECT * FROM vehicles WHERE id = ? OR vin = ?')
         .get(identifier, identifier);
@@ -136,7 +136,7 @@ const getVehicleById = async (req, res) => {
     }
 
     // Якщо все ще немає, шукаємо в таблиці зв'язків майстер-клієнт
-    if (!data && ['master', 'mechanic'].includes(req.user.role)) {
+    if (!data && ['master', 'mechanic', 'master_admin'].includes(req.user.role)) {
       data = await db
         .prepare(`
           SELECT v.* FROM vehicles v

@@ -158,6 +158,9 @@ export async function list(options = {}) {
   if (options && options.serviced) {
     params.set('serviced', '1');
   }
+  if (options && options.admin) {
+    params.set('admin', '1');
+  }
   const url = params.toString() ? `/api/vehicles?${params.toString()}` : '/api/vehicles';
   const payload = await requestJson(url);
   const data = normalizeListPayload(payload);

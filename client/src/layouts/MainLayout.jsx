@@ -233,6 +233,7 @@ const MainLayout = () => {
 
   return (
     <Box sx={{ display: 'flex' }}>
+      {!isAppAdmin && (
       <AppBar
         position="fixed"
         sx={{
@@ -257,6 +258,7 @@ const MainLayout = () => {
           <LanguageSwitcher />
         </Toolbar>
       </AppBar>
+      )}
       <Box
         component="nav"
         sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}
@@ -301,11 +303,20 @@ const MainLayout = () => {
           px: { xs: 1.5, sm: 3 },
           py: { xs: 2, sm: 3 },
           width: { sm: `calc(100% - ${drawerWidth}px)` },
-          mt: 8,
+          mt: isAppAdmin ? 2 : 8,
           pb: { xs: 'calc(80px + env(safe-area-inset-bottom))', sm: 3 },
           overflowX: 'hidden',
         }}
       >
+        {isAppAdmin && (
+          <IconButton
+            onClick={handleDrawerToggle}
+            sx={{ display: { xs: 'inline-flex', sm: 'none' }, mb: 1 }}
+            aria-label="open drawer"
+          >
+            <MenuIcon />
+          </IconButton>
+        )}
         <Box
           sx={{
             width: '100%',

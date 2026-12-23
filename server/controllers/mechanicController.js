@@ -5,7 +5,7 @@ const { resolveCurrentMechanic } = require('../utils/resolveCurrentMechanic');
 exports.getCurrentMechanic = async (req, res) => {
   try {
     const role = String(req.user?.role || '').toLowerCase();
-    if (!['master', 'mechanic', 'admin'].includes(role)) {
+    if (!['master', 'mechanic', 'admin', 'master_admin'].includes(role)) {
       return res.status(403).json({ message: 'Ця дія доступна тільки для майстрів-механіків' });
     }
 

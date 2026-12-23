@@ -50,7 +50,7 @@ exports.createPart = async (req, res) => {
     }
 
     // Allow owner or master/admin
-    if (vehicle.user_id !== userId && !['master', 'admin'].includes(req.user.role)) {
+    if (vehicle.user_id !== userId && !['master', 'admin', 'master_admin'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Доступ заборонено' });
     }
 
@@ -101,7 +101,7 @@ exports.listForVehicle = async (req, res) => {
     }
 
     // Allow owner or master/admin
-    if (vehicle.user_id !== userId && !['master', 'admin'].includes(req.user.role)) {
+    if (vehicle.user_id !== userId && !['master', 'admin', 'master_admin'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Доступ заборонено' });
     }
 
@@ -140,7 +140,7 @@ exports.listForAppointment = async (req, res) => {
 
     const isOwner = String(appointment.user_id || '') === String(userId);
     const isAssignedMechanic = String(appointment.mechanic_id || '') === String(userId);
-    const isPrivileged = ['master', 'admin'].includes(role);
+    const isPrivileged = ['master', 'admin', 'master_admin'].includes(role);
     if (!isOwner && !isAssignedMechanic && !isPrivileged) {
       return res.status(403).json({ message: 'Доступ заборонено' });
     }

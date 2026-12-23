@@ -272,7 +272,7 @@ exports.getUserVehicles = async (req, res) => {
   try {
     const query = req.query || {};
     const role = String(req.user?.role || '').toLowerCase();
-    const isMaster = ['master', 'mechanic', 'admin'].includes(role);
+    const isMaster = ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
     const isAdminView = isMaster && String(query.admin || '') === '1';
     const isServicedView = isMaster && String(query.serviced || '') === '1';
     const requestedUserId = typeof query.user_id === 'string' ? query.user_id.trim() : '';
@@ -382,7 +382,7 @@ exports.getVehicleByVin = async (req, res) => {
       return res.status(401).json({ msg: 'Unauthorized' });
     }
     const role = String(req.user?.role || '').toLowerCase();
-    const isMaster = ['master', 'mechanic', 'admin'].includes(role);
+    const isMaster = ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
 
     const db = await getDb();
     const { makeColumn, licenseColumn } = await getVehicleColumnInfo(db);
@@ -482,7 +482,7 @@ exports.addVehicle = async (req, res) => {
     }
 
     const role = String(req.user?.role || '').toLowerCase();
-    const canAssignOwner = ['master', 'mechanic', 'admin'].includes(role);
+    const canAssignOwner = ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
 
     const {
       vin,
@@ -761,7 +761,7 @@ exports.updateVehicle = async (req, res) => {
       engineVolumeColumn,
     } = await getVehicleColumnInfo(db);
     const role = String(req.user?.role || '').toLowerCase();
-    const isMaster = ['master', 'mechanic', 'admin'].includes(role);
+    const isMaster = ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
     const requestedUserIdRaw =
       (typeof req.body?.user_id === 'string' ? req.body.user_id : null) ||
       (typeof req.query?.user_id === 'string' ? req.query.user_id : null) ||
@@ -928,7 +928,7 @@ exports.getVehicleByLicensePlate = async (req, res) => {
       return res.status(401).json({ msg: 'Unauthorized' });
     }
     const role = String(req.user?.role || '').toLowerCase();
-    const isMaster = ['master', 'mechanic', 'admin'].includes(role);
+    const isMaster = ['master', 'mechanic', 'admin', 'master_admin'].includes(role);
     const requestedUserId = typeof req.query?.user_id === 'string' ? req.query.user_id.trim() : '';
     const targetUserId = isMaster && requestedUserId ? requestedUserId : requesterId;
     const plate = normalizeLicensePlate(req.params.licensePlate);

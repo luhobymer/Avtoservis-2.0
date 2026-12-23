@@ -13,7 +13,7 @@ const splitName = (name) => {
 
 async function resolveCurrentMechanic(user, options = {}) {
   const role = String(user?.role || '').toLowerCase();
-  if (!['master', 'mechanic', 'admin'].includes(role)) return null;
+  if (!['master', 'mechanic', 'admin', 'master_admin'].includes(role)) return null;
 
   const db = await getDb();
 

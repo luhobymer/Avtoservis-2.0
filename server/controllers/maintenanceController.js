@@ -17,7 +17,7 @@ exports.getSchedule = async (req, res) => {
       return res.status(404).json({ message: 'Vehicle not found' });
     }
 
-    if (vehicle.user_id !== userId && !['master', 'admin'].includes(req.user.role)) {
+    if (vehicle.user_id !== userId && !['master', 'admin', 'master_admin'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
@@ -106,7 +106,7 @@ exports.addItem = async (req, res) => {
     if (!vehicle) {
       return res.status(404).json({ message: 'Vehicle not found' });
     }
-    if (vehicle.user_id !== userId && !['master', 'admin'].includes(req.user.role)) {
+    if (vehicle.user_id !== userId && !['master', 'admin', 'master_admin'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
@@ -163,7 +163,7 @@ exports.updateItem = async (req, res) => {
       return res.status(404).json({ message: 'Item not found' });
     }
 
-    if (item.user_id !== userId && !['master', 'admin'].includes(req.user.role)) {
+    if (item.user_id !== userId && !['master', 'admin', 'master_admin'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
@@ -227,7 +227,7 @@ exports.deleteItem = async (req, res) => {
       return res.status(404).json({ message: 'Item not found' });
     }
 
-    if (item.user_id !== userId && !['master', 'admin'].includes(req.user.role)) {
+    if (item.user_id !== userId && !['master', 'admin', 'master_admin'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Access denied' });
     }
 
@@ -252,7 +252,7 @@ exports.initDefaultSchedule = async (req, res) => {
     if (!vehicle) {
       return res.status(404).json({ message: 'Vehicle not found' });
     }
-    if (vehicle.user_id !== userId && !['master', 'admin'].includes(req.user.role)) {
+    if (vehicle.user_id !== userId && !['master', 'admin', 'master_admin'].includes(req.user.role)) {
       return res.status(403).json({ message: 'Access denied' });
     }
 

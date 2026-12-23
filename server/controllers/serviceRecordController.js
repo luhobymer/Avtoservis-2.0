@@ -4,7 +4,7 @@ const { getDb } = require('../db/d1');
 const logger = require('../middleware/logger.js');
 
 const isMasterRole = (user) =>
-  ['master', 'mechanic', 'admin'].includes(String(user?.role || '').toLowerCase());
+  ['master', 'mechanic', 'admin', 'master_admin'].includes(String(user?.role || '').toLowerCase());
 
 const normalizeParts = (parts) => {
   if (parts === undefined || parts === null) return null;

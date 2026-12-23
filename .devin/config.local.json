@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Exec(grep)",
-      "Exec(git add)"
+      "Exec(git add)",
+      "Exec(git ls-files)"
     ]
   }
 }
