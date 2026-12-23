@@ -26,8 +26,13 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  Chip
+  Chip,
+  IconButton,
+  Tooltip
 } from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import LockResetIcon from '@mui/icons-material/LockReset';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 const UsersManagement = () => {
   const { t } = useTranslation();
@@ -225,7 +230,7 @@ const UsersManagement = () => {
                 <TableCell>{t('auth.email')}</TableCell>
                 <TableCell>{t('auth.phone')}</TableCell>
                 <TableCell>{t('auth.role')}</TableCell>
-                <TableCell align="right" sx={{ minWidth: 300, whiteSpace: 'nowrap' }}>{t('common.actions')}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{t('common.actions')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -241,29 +246,22 @@ const UsersManagement = () => {
                       size="small"
                     />
                   </TableCell>
-                  <TableCell align="right" sx={{ minWidth: 300, whiteSpace: 'nowrap' }}>
-                    <Button
-                      size="small"
-                      onClick={() => handleOpenDialog(user)}
-                      sx={{ mr: 1, whiteSpace: 'nowrap', px: 1.5 }}
-                    >
-                      {t('common.edit')}
-                    </Button>
-                    <Button
-                      size="small"
-                      onClick={() => handleOpenPasswordDialog(user)}
-                      sx={{ mr: 1, whiteSpace: 'nowrap', px: 1.5 }}
-                    >
-                      {t('admin.changePassword')}
-                    </Button>
-                    <Button
-                      size="small"
-                      color="error"
-                      onClick={() => handleDeleteUser(user.id)}
-                      sx={{ whiteSpace: 'nowrap', px: 1.5 }}
-                    >
-                      {t('common.delete')}
-                    </Button>
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    <Tooltip title={t('common.edit')}>
+                      <IconButton size="small" onClick={() => handleOpenDialog(user)}>
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title={t('admin.changePassword')}>
+                      <IconButton size="small" onClick={() => handleOpenPasswordDialog(user)}>
+                        <LockResetIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title={t('common.delete')}>
+                      <IconButton size="small" color="error" onClick={() => handleDeleteUser(user.id)}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
                   </TableCell>
                 </TableRow>
               ))}
