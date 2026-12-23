@@ -298,7 +298,7 @@
     "serviceRecords": "Service Book",
     "profile": "Profile",
     "masterDashboard": "Master Dashboard",
-    "admin": "Master Panel",
+    "admin": "Administration",
     "myMechanics": "My Mechanics",
     "myClients": "My Clients",
     "myServices": "My Services",
@@ -386,7 +386,7 @@
     "master": "Master mechanic"
   },
   "admin": {
-    "title": "Master Panel",
+    "title": "Admin Panel",
     "addUser": "Add User",
     "editUser": "Edit User",
     "addUserDesc": "Enter new user details",
