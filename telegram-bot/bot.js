@@ -129,6 +129,15 @@ const appointmentFlow = new AppointmentFlow(bot, apiClient);
 // Сховище тимчасових даних авто під час додавання
 const vehicleData = new Map();
 
+// Команди бота
+bot.onText(/^\/start(?:@\w+)?(?:\s|$)/, async (msg) => {
+  await BotCommands.handleStart(msg);
+});
+
+bot.onText(/^\/help(?:@\w+)?(?:\s|$)/, async (msg) => {
+  await BotCommands.handleHelp(msg);
+});
+
 // Обробка введення номера авто (вимкнено на користь єдиного обробника 'message' для уникнення дублювань)
 bot.onText(/^[A-ZА-ЯІЇЄ0-9]{5,10}$/i, async (msg) => {
   // Вся логіка обробки держномерів тепер у bot.on('message')
