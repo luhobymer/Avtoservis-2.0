@@ -50,7 +50,7 @@
   - [x] `GET /api/telegram/maintenance/:vin` — через `maintenanceRoutes`.
 - [x] **2.8.** У `telegramController.js` додано `linkTelegram`/`unlinkTelegram`; решта — mount існуючих роутів (`serviceRecords`, `reminders`, `notifications`, `maintenance`) та `vehicleController.updateVehicle`.
 - [x] **2.9.** Авторизація: `/api/telegram/*` = apiKey + JWT `auth`; `POST /link` додатково вимагає `role=client`; бот блокує не-клієнтів при логіні (п.3.1). Всі дані scoped по `req.user`.
-- [ ] **2.10.** Тести: jest-тести на нові ендпоінти (`server/tests/`), перевірка 401/403 без токена.
+- [x] **2.10.** Тести: `server/tests/telegram-routes.test.js` — 12 тестів (apiKey 401/403, link/unlink, role=client 403, reminders/service-records/notifications 200, mileage update 200/400). Пройшли.
 
 ---
 
@@ -59,7 +59,7 @@
 - [x] **3.1.** У реєстрації прибрано вибір ролі — завжди `role: 'client'` (`promptRoleSelection` видалено). При логіні/авто-логіні не-клієнтів (master/admin) показується `CLIENT_ONLY_MESSAGE` і прив'язка не виконується.
 - [x] **3.2.** Не-клієнти не можуть прив'язати акаунт — перевірка `isClientRole()` на всіх гілках login/auto-login. Клієнтські кнопки для `master` у `getMainKeyboard` — мертвий код, не заважає.
 - [x] **3.3.** Оновлено welcome-текст («помічник для перегляду сервісу та сервісної книги вашого авто») і `/help` (додано сервісну книгу, пробіг, нагадування).
-- [ ] **3.4.** Команди бота (`setMyCommands` через Bot API): `/start`, `/help`, `/bookings`, `/vehicles`, `/servicebook`, `/mileage`, `/reminders`. `/start` і `/help` вже працюють (bugfix: додано onText-обробники).
+- [x] **3.4.** Команди: `setMyCommands` у `startBot` + onText-обробники `/bookings`, `/vehicles`, `/servicebook`, `/mileage`, `/reminders`, `/notifications` (`/start`, `/help` — раніше).
 
 ---
 
@@ -68,12 +68,12 @@
 ### 4.1. Оновлення пробігу
 - [x] **4.1.1.** Кнопка «🛣️ Оновити пробіг» → вибір авто (inline `upd_mileage_<vin>`) → запит числа → валідація (`/^\d+$/`) → `PUT /api/telegram/vehicles/:vin` → підтвердження. Якщо новий пробіг < поточного — inline-підтвердження (`mileage_confirm_<vin>`).
 - [x] **4.1.2.** Обробка `mileage_<vin>` з щомісячного запиту сервера — той самий флоу `handleUpdateMileage`.
-- [ ] **4.1.3.** Після оновлення пробігу — перевірити, чи не настав час нагадувань за пробігом (`due_mileage`), і повідомити.
+- [x] **4.1.3.** Після оновлення пробігу — `checkMileageReminders()`: активні нагадування з `due_mileage <= новий пробіг` по цьому авто → повідомлення з переліком.
 
 ### 4.2. Сервісна книга
-- [x] **4.2.1.** Кнопка «📖 Сервісна книга» → вибір авто (`sb_vehicle_<vin>`) → список `service_records` (останні 10: дата, тип, пробіг, вартість).
-- [ ] **4.2.2.** Деталі запису сервісної книги (callback `service_record_<id>`).
-- [ ] **4.2.3.** Кнопка «Додати запис» (за потреби — `POST /api/telegram/service-records`, поля: тип, дата, пробіг, вартість, опис).
+- [x] **4.2.1.** Кнопка «📖 Сервісна книга» → вибір авто (`sb_vehicle_<vin>`) → список `service_records` (останні 10) + кнопки деталей `sb_rec_<id>` + «Додати запис».
+- [x] **4.2.2.** Деталі запису (`showServiceRecordDetail`, `GET /service-records/:id`).
+- [x] **4.2.3.** Додавання запису: `sbrec_vehicle_<vin>` → тип (inline) → дата ДД.ММ.РРРР/«-» → пробіг/«-» → вартість/«-» → опис/«-» → `POST /service-records` (vehicle_id резолвиться з vin).
 - [ ] **4.2.4.** Підсумок: загальні витрати, кількість візитів (за потреби).
 
 ### 4.3. Нагадування
@@ -82,7 +82,7 @@
 - [x] **4.3.3.** Обробка callback `rem_done_<id>`, `rem_del_<id>` (+ `rem_type_`, `rem_veh_`, `rem_new`).
 
 ### 4.4. Перегляд сервісів / записів (наявне — доопрацювати)
-- [ ] **4.4.1.** «📋 Мої записи» — кнопка додана в switch (раніше `handleMyAppointments` був мертвим кодом); inline-кнопки: деталі запису, скасування, повторний запис — не реалізовано.
+- [x] **4.4.1.** «📋 Мої записи» — inline-кнопки `apt_view_<id>` (деталі) і `apt_cancel_<id>` (скасування для pending/confirmed/new через `PUT /appointments/:id/status`), `apt_list` — назад до списку.
 - [ ] **4.4.2.** «🔧 Послуги» — згрупувати за категоріями/станціями, кнопка «Записатися» → `appointmentFlow`.
 - [x] **4.4.3.** Сповіщення «📬 Сповіщення» — список + «Прочитати всі» (`notif_read_all`) + «Оновити».
 
