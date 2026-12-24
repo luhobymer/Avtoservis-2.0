@@ -2039,10 +2039,12 @@ bot.on('message', async (msg) => {
     }
 
     // Уніфікована обробка держномерів тут (єдиний вхід)
+    // Шукаємо авто тільки якщо є цифри — інакше текст меню/кнопок
+    // (напр. "📞 Контакти" → "KOHTAKTI") хибно потрапляє під regex номера
     const plateRegex = /^[A-ZА-ЯІЇЄ0-9]{5,10}$/i;
     const trimmed = (text || '').trim();
     const normalized = normalizeLicensePlate(trimmed);
-    if (plateRegex.test(normalized)) {
+    if (/\d/.test(normalized) && plateRegex.test(normalized)) {
       const key = `${chatId}:${normalized}`;
       if (activeSearches.has(key)) {
         // Уже виконується пошук для цього ж чату і номеру — уникаємо дублювання
