@@ -1,5 +1,6 @@
 const { getDb } = require('../db/d1');
 const logger = require('../utils/logger.js');
+const telegramService = require('../services/telegramService');
 const serviceController = require('./serviceController');
 const serviceStationController = require('./serviceStationController');
 const appointmentController = require('./appointmentController');
@@ -65,6 +66,38 @@ exports.createAppointment = async (req, res) => {
   } catch (err) {
     logger.error('Telegram bot: помилка створення запису:', err);
     res.status(500).json({ success: false, error: 'Помилка сервера', details: err.message });
+  }
+};
+
+// Прив'язати Telegram-чат до поточного користувача
+exports.linkTelegram = async (req, res) => {
+  try {
+    const chatId = req.body?.chat_id;
+    if (chatId === undefined || chatId === null || String(chatId).trim() === '') {
+      return res.status(400).json({ success: false, error: 'chat_id обов\'язковий' });
+    }
+
+    const role = String(req.user?.role || '').toLowerCase();
+    if (role && role !== 'client') {
+      return res.status(403).json({ success: false, error: 'Telegram-бот доступний лише клієнтам' });
+    }
+
+    await telegramService.linkChat(req.user.id, String(chatId).trim());
+    res.json({ success: true, linked: true });
+  } catch (err) {
+    logger.error('Telegram bot: помилка прив\'язки чату:', err);
+    res.status(500).json({ success: false, error: 'Помилка сервера' });
+  }
+};
+
+// Відв'язати Telegram-чат поточного користувача
+exports.unlinkTelegram = async (req, res) => {
+  try {
+    await telegramService.unlinkChat(req.user.id);
+    res.json({ success: true, linked: false });
+  } catch (err) {
+    logger.error('Telegram bot: помилка відв\'язки чату:', err);
+    res.status(500).json({ success: false, error: 'Помилка сервера' });
   }
 };
 

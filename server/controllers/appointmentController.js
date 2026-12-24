@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { getDb } = require('../db/d1');
 const { resolveCurrentMechanic } = require('../utils/resolveCurrentMechanic');
+const telegramService = require('../services/telegramService');
 
 const getMechanicSpecializationConfig = async (db) => {
   const columns = await db.prepare('PRAGMA table_info(mechanics)').all();
@@ -863,6 +864,14 @@ exports.updateAppointmentStatus = async (req, res) => {
             .run(notificationId, notificationUserId, 'appointment_status', message, 0, now);
         } catch (notifErr) {
           console.error('Failed to create notification:', notifErr);
+        }
+
+        // Дублюємо сповіщення в Telegram, якщо користувач прив'язав бота
+        try {
+          const tgText = `<b>Avtoservis</b>\n${telegramService.escapeHtml(message)}`;
+          await telegramService.sendToUser(notificationUserId, tgText);
+        } catch (tgErr) {
+          console.error('Failed to send Telegram notification:', tgErr);
         }
       }
     }

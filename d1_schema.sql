@@ -20,7 +20,9 @@ CREATE TABLE IF NOT EXISTS users (
   last_name TEXT,
   patronymic TEXT,
   region TEXT,
-  city TEXT
+  city TEXT,
+  telegram_chat_id TEXT,
+  telegram_linked_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS user_settings (

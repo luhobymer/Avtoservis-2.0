@@ -2,10 +2,16 @@ const express = require('express');
 const router = express.Router();
 const apiKeyMiddleware = require('../middleware/apiKey');
 const auth = require('../middleware/auth');
+const { check, validationResult } = require('express-validator');
 const telegramController = require('../controllers/telegramController');
 const authController = require('../controllers/authController');
 const userController = require('../controllers/users');
 const vehicleController = require('../controllers/vehicleController');
+const serviceRecordRoutes = require('./serviceRecords');
+const reminderRoutes = require('./reminders');
+const notificationRoutes = require('./notifications');
+const maintenanceRoutes = require('./maintenance');
+const { checkAndSendMileageRequests } = require('../services/mileageRequestScheduler');
 
 /**
  * Маршрути для Telegram-бота
@@ -60,6 +66,48 @@ router.get('/services', telegramController.getAllServices);
 
 // Маршрути для роботи зі станціями обслуговування
 router.get('/stations', telegramController.getAllStations);
+
+// Прив'язка Telegram-чату до акаунта користувача
+router.post('/link', auth, telegramController.linkTelegram);
+router.delete('/link', auth, telegramController.unlinkTelegram);
+
+// Оновлення даних авто (у т.ч. пробіг) для Telegram-бота
+router.put(
+  '/vehicles/:vin',
+  auth,
+  [
+    check('mileage', 'Пробіг має бути числом').optional().isNumeric(),
+    check('make', 'Марка').optional(),
+    check('model', 'Модель').optional(),
+    check('year', 'Рік має бути числом').optional().isNumeric(),
+    check('color', 'Колір').optional(),
+    check('licensePlate', 'Номерний знак').optional(),
+    check('license_plate', 'Номерний знак').optional(),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+    await vehicleController.updateVehicle(req, res);
+  }
+);
+
+// Ручний запуск щомісячних запитів пробігу (для тестування/адмінки)
+router.post('/mileage-requests/run', async (req, res) => {
+  try {
+    const report = await checkAndSendMileageRequests();
+    res.json({ success: true, report });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Помилка сервера' });
+  }
+});
+
+// Клієнтські ресурси, перевикористовуємо існуючі роути (всі з auth, scope = req.user)
+router.use('/service-records', serviceRecordRoutes);
+router.use('/reminders', reminderRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/maintenance', maintenanceRoutes);
 
 // Маршрути для роботи з записами на обслуговування
 router.post('/appointments', auth, telegramController.createAppointment);

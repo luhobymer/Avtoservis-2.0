@@ -32,27 +32,24 @@
 
 ## 2. Сервер: Telegram-канал доставки сповіщень
 
-- [ ] **2.1.** Додати в БД зв'язок користувач ↔ Telegram. Варіанти:
-  - [ ] **2.1a (рекомендовано):** колонка `telegram_chat_id` (+ `telegram_linked_at`) у таблиці `users` у `d1_schema.sql` + міграція для існуючих БД.
+- [x] **2.1.** Додано в БД зв'язок користувач ↔ Telegram — обрано варіант (а): колонки `telegram_chat_id`, `telegram_linked_at` у `users` (`d1_schema.sql` + авто-міграції в `server/db/d1.js` для sqlite та D1/Postgres).
+  - [x] **2.1a (рекомендовано):** колонка `telegram_chat_id` (+ `telegram_linked_at`) у таблиці `users` у `d1_schema.sql` + міграція для існуючих БД.
   - [ ] **2.1b (альтернатива):** окрема таблиця `telegram_links (user_id, chat_id, username, linked_at, notifications_enabled)`.
-- [ ] **2.2.** Створити `server/services/telegramService.js`: обгортка над Bot API (`sendMessage`, `sendMessage` з inline_keyboard, `answerCallbackQuery` не потрібен — callback обробляє бот). Змінні: `TELEGRAM_BOT_TOKEN`, таймаути, retry для 429 (retry_after), обробка `chat not found` → позначити `telegram_chat_id = NULL`.
-- [ ] **2.3.** Ендпоінт `POST /api/telegram/link` (auth): зберігає `chat_id` поточного користувача; `DELETE /api/telegram/link` — відв'язка. Або `POST /api/telegram/link-by-phone` для прив'язки з боку бота.
-- [ ] **2.4.** `server/services/reminderScheduler.js`: у `processReminder()` додати відправку в Telegram (поруч із web-push/push) через `telegramService.sendToUser(user_id, text)`; поважати `telegram_linked` та налаштування сповіщень.
-- [ ] **2.5.** Сповіщення про статус запису: при зміні `appointments.status` (controller/service запису) надсилати Telegram-повідомлення клієнту («Ваш запис підтверджено / виконано / скасовано» + дата/час/послуга).
-- [ ] **2.6.** Щомісячний запит пробігу: cron-джоб (окремий сервіс або в `reminderScheduler`), який для кожного авто з `mileage` знаходить клієнта і шле повідомлення з inline-кнопками вибору авто → запит значення пробігу.
-- [ ] **2.7.** Ендпоінти для бота в `server/routes/telegram.js` (усі через apiKey + auth, перевірка `role = client`):
-  - [ ] `GET /api/telegram/service-records` — сервісна книга користувача (фільтр `?vin=`).
-  - [ ] `GET /api/telegram/service-records/:id` — деталі запису.
-  - [ ] `GET /api/telegram/reminders` — список нагадувань.
-  - [ ] `POST /api/telegram/reminders` — створити нагадування.
-  - [ ] `PUT /api/telegram/reminders/:id` — оновити/виконати (`is_completed`).
-  - [ ] `DELETE /api/telegram/reminders/:id` — видалити.
-  - [ ] `PUT /api/telegram/vehicles/:vin/mileage` — оновити пробіг (валідація: число, не менше поточного — або попередження).
-  - [ ] `GET /api/telegram/notifications` — непрочитані сповіщення.
-  - [ ] `PUT /api/telegram/notifications/read-all`.
-  - [ ] `GET /api/telegram/maintenance/:vin` — графік ТО (опційно).
-- [ ] **2.8.** У `telegramController.js` додати відповідні методи або проксі на існуючі контролери (`serviceRecordController`, `reminderRoutes`-логіку, `vehicleController.updateVehicle`).
-- [ ] **2.9.** Авторизація: переконатися, що `/api/telegram/*` пропускає лише клієнтські акаунти там, де це потрібно (бот не має давати майстрам/адмінам клієнтський функціонал).
+- [x] **2.2.** Створено `server/services/telegramService.js`: обгортка над Bot API (`sendMessage` з `parse_mode: HTML` і `reply_markup`, `sendToUser(user_id)`, `linkChat`/`unlinkChat`/`findUserByChatId`, `escapeHtml`). Таймаут 10с через AbortController; `chat not found`/`blocked` → автоматичне очищення `telegram_chat_id`. NB: retry для 429 (retry_after) — не реалізовано, за потреби додати.
+- [x] **2.3.** Ендпоінти `POST /api/telegram/link` і `DELETE /api/telegram/link` (auth, role=client) у `telegramController.linkTelegram/unlinkTelegram`.
+- [x] **2.4.** `server/services/reminderScheduler.js`: у `processReminder()` додано відправку в Telegram через `telegramService.sendToUser` (HTML escape, non-blocking try/catch).
+- [x] **2.5.** Сповіщення про статус запису: у `appointmentController` (updateAppointmentStatus) після INSERT у `notifications` дублюється Telegram-повідомлення клієнту.
+- [x] **2.6.** Щомісячний запит пробігу: `server/services/mileageRequestScheduler.js` — cron `0 10 1 * *` (1-го числа о 10:00), групування авто по клієнтах, inline-кнопки `mileage_<vin>`; ручний запуск `POST /api/telegram/mileage-requests/run` (apiKey). Запускається разом з `startReminderScheduler` при `SCHEDULER_ENABLED=true`.
+- [x] **2.7.** Ендпоінти для бота в `server/routes/telegram.js` — реалізовано через mount існуючих роутів + нові:
+  - [x] `GET /api/telegram/service-records` — сервісна книга (`serviceRecordRoutes`, фільтр `?vehicle_vin=`).
+  - [x] `GET /api/telegram/service-records/:id` — деталі запису.
+  - [x] `POST /api/telegram/service-records` — створення запису (з `serviceRecordRoutes`).
+  - [x] `GET/POST/PUT/DELETE /api/telegram/reminders*` — через `reminderRoutes`.
+  - [x] `PUT /api/telegram/vehicles/:vin` — оновлення авто/пробігу (`vehicleController.updateVehicle`, валідація mileage).
+  - [x] `GET/PUT/DELETE /api/telegram/notifications*` — через `notificationRoutes`.
+  - [x] `GET /api/telegram/maintenance/:vin` — через `maintenanceRoutes`.
+- [x] **2.8.** У `telegramController.js` додано `linkTelegram`/`unlinkTelegram`; решта — mount існуючих роутів (`serviceRecords`, `reminders`, `notifications`, `maintenance`) та `vehicleController.updateVehicle`.
+- [x] **2.9.** Авторизація: `/api/telegram/*` = apiKey + JWT `auth`; `POST /link` додатково вимагає `role=client`; бот блокує не-клієнтів при логіні (п.3.1). Всі дані scoped по `req.user`.
 - [ ] **2.10.** Тести: jest-тести на нові ендпоінти (`server/tests/`), перевірка 401/403 без токена.
 
 ---

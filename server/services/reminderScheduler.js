@@ -8,6 +8,7 @@ const { getDb, getExistingColumn } = require('../db/d1');
 const logger = require('../middleware/logger.js');
 const { sendPushNotification } = require('./pushNotificationService.js');
 const { ensureVapidConfigured, sendWebPushToUser } = require('./webPushService.js');
+const telegramService = require('./telegramService.js');
 
 const mapReminderRow = (row) => {
   const {
@@ -280,6 +281,21 @@ const processReminder = async (reminder) => {
       }
     } catch (err) {
       logger.warn('Web push send failed:', { message: err?.message });
+    }
+
+    // Відправляємо сповіщення в Telegram (якщо користувач прив'язав бота)
+    try {
+      const tgText =
+        `<b>${telegramService.escapeHtml(notificationData.title)}</b>\n` +
+        telegramService.escapeHtml(notificationData.message);
+      const tgResult = await telegramService.sendToUser(reminder.user_id, tgText);
+      if (tgResult.ok) {
+        logger.info(`Telegram-сповіщення для нагадування ${reminder.id} відправлено`);
+      }
+    } catch (tgError) {
+      logger.warn(`Не вдалося надіслати Telegram-сповіщення для нагадування ${reminder.id}:`, {
+        message: tgError?.message,
+      });
     }
 
     // Отримуємо push-токени користувача

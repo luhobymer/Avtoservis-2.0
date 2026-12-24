@@ -400,6 +400,8 @@ const ensureSchemaSqliteSync = (sqliteDb) => {
     'email_verification_token_hash',
     'email_verification_expires_at',
     'email_verified_at',
+    'telegram_chat_id',
+    'telegram_linked_at',
   ];
   for (const column of userColumns) {
     if (!columnNames.has(column)) {
@@ -617,6 +619,8 @@ const ensureUserColumns = async (client) => {
     { name: 'email_verification_token_hash', def: 'TEXT' },
     { name: 'email_verification_expires_at', def: 'TEXT' },
     { name: 'email_verified_at', def: 'TEXT' },
+    { name: 'telegram_chat_id', def: 'TEXT' },
+    { name: 'telegram_linked_at', def: 'TEXT' },
   ];
   for (const column of columns) {
     if (!columnNames.has(column.name)) {

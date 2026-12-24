@@ -49,8 +49,9 @@ const app = express();
 // Running behind reverse proxies (Render/Cloudflare). Required for correct client IP and rate limit handling.
 app.set('trust proxy', 1);
 
-// Імпорт планувальника нагадувань
+// Імпорт планувальників
 const { startReminderScheduler } = require('./services/reminderScheduler');
+const { startMileageRequestScheduler } = require('./services/mileageRequestScheduler');
 
 // Базові middleware
 app.use(express.json());
@@ -159,9 +160,10 @@ if (require.main === module) {
     if (SCHEDULER_ENABLED) {
       try {
         startReminderScheduler();
-        logger.info('Планувальник нагадувань увімкнено через SCHEDULER_ENABLED=true');
+        startMileageRequestScheduler();
+        logger.info('Планувальники нагадувань і запитів пробігу увімкнено через SCHEDULER_ENABLED=true');
       } catch (err) {
-        logger.error('Помилка запуску планувальника нагадувань:', err);
+        logger.error('Помилка запуску планувальників:', err);
       }
     } else {
       logger.info('Планувальник нагадувань вимкнено (SCHEDULER_ENABLED=false)');
