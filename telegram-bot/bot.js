@@ -567,6 +567,83 @@ bot.on('callback_query', async (callbackQuery) => {
           const vin = data.replace('full_history_', '');
           await handleFullHistory(chatId, messageId, vin);
         }
+        // Оновлення пробігу (кнопка з бота або щомісячний запит із сервера)
+        else if (data.startsWith('upd_mileage_')) {
+          const vin = data.replace('upd_mileage_', '');
+          await handleUpdateMileage(chatId, vin);
+        }
+        else if (data.startsWith('mileage_confirm_')) {
+          const vin = data.replace('mileage_confirm_', '');
+          await confirmMileageUpdate(chatId, vin);
+        }
+        else if (data.startsWith('mileage_')) {
+          const vin = data.replace('mileage_', '');
+          await handleUpdateMileage(chatId, vin);
+        }
+        // Сервісна книга
+        else if (data.startsWith('sb_vehicle_')) {
+          const vin = data.replace('sb_vehicle_', '');
+          await showServiceRecords(chatId, vin);
+        }
+        else if (data === 'back_to_service_book') {
+          await handleServiceBook(chatId);
+        }
+        // Нагадування
+        else if (data === 'rem_new') {
+          await startReminderCreation(chatId);
+        }
+        else if (data.startsWith('rem_type_')) {
+          const type = data.replace('rem_type_', '');
+          await handleReminderType(chatId, type);
+        }
+        else if (data.startsWith('rem_veh_')) {
+          const value = data.replace('rem_veh_', '');
+          await finishReminderCreation(chatId, value === 'none' ? null : value);
+        }
+        else if (data.startsWith('rem_done_') || data.startsWith('rem_del_')) {
+          const credentials = await requireClientCredentials(chatId);
+          if (credentials) {
+            const isDone = data.startsWith('rem_done_');
+            const id = data.replace(isDone ? 'rem_done_' : 'rem_del_', '');
+            try {
+              if (isDone) {
+                // PUT /reminders/:id перезаписує всі поля — надсилаємо повний об'єкт
+                const all = await AutoServiceAPI.getReminders(credentials.token);
+                const r = (all || []).find((x) => String(x.id) === String(id));
+                if (r) {
+                  await AutoServiceAPI.updateReminder(id, {
+                    title: r.title,
+                    description: r.description || null,
+                    reminder_type: r.reminder_type || 'custom',
+                    due_date: r.due_date || r.reminder_date || null,
+                    due_mileage: r.due_mileage ?? r.mileage_threshold ?? null,
+                    is_completed: 1,
+                    is_recurring: r.is_recurring ? 1 : 0,
+                    recurrence_interval: r.recurrence_interval || r.recurring_interval || null,
+                    priority: r.priority || 'medium',
+                    is_enabled: typeof r.is_enabled !== 'undefined' ? r.is_enabled : 1,
+                    vehicle_vin: r.vehicle_vin || null
+                  }, credentials.token);
+                }
+              } else {
+                await AutoServiceAPI.deleteReminder(id, credentials.token);
+              }
+            } catch (e) {
+              logger.error('Reminder action failed:', e);
+            }
+            await handleReminders(chatId);
+          }
+        }
+        // Сповіщення
+        else if (data === 'notif_read_all' || data === 'notif_refresh') {
+          const credentials = await requireClientCredentials(chatId);
+          if (credentials) {
+            if (data === 'notif_read_all') {
+              try { await AutoServiceAPI.markAllNotificationsRead(credentials.token); } catch (e) { logger.error(e); }
+            }
+            await handleNotifications(chatId);
+          }
+        }
         break;
     }
   } catch (error) {
@@ -778,6 +855,78 @@ class AutoServiceAPI {
     });
     return response.data;
   }
+
+  static async linkTelegram(chatId, token) {
+    const response = await apiClient.post('/api/telegram/link', { chat_id: chatId }, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async unlinkTelegram(token) {
+    const response = await apiClient.delete('/api/telegram/link', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async getServiceRecords(token, vin) {
+    const params = vin ? { vehicle_vin: vin } : {};
+    const response = await apiClient.get('/api/telegram/service-records', {
+      headers: { 'Authorization': `Bearer ${token}` },
+      params
+    });
+    return response.data;
+  }
+
+  static async getReminders(token) {
+    const response = await apiClient.get('/api/telegram/reminders', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async createReminder(data, token) {
+    const response = await apiClient.post('/api/telegram/reminders', data, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async updateReminder(id, data, token) {
+    const response = await apiClient.put(`/api/telegram/reminders/${id}`, data, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async deleteReminder(id, token) {
+    const response = await apiClient.delete(`/api/telegram/reminders/${id}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async getNotifications(token) {
+    const response = await apiClient.get('/api/telegram/notifications', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async markAllNotificationsRead(token) {
+    const response = await apiClient.put('/api/telegram/notifications/read-all', {}, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
+
+  static async updateVehicle(vehicleIdOrVin, data, token) {
+    const response = await apiClient.put(`/api/telegram/vehicles/${encodeURIComponent(vehicleIdOrVin)}`, data, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    return response.data;
+  }
 }
 
 // Функція для динамічного створення головного меню
@@ -816,6 +965,8 @@ async function getMainKeyboard(chatId) {
       reply_markup: {
         keyboard: [
           ['📋 Мої записи', hasVehicles ? '🚗 Мої авто' : '➕ Додати авто'],
+          ['📖 Сервісна книга', '🛣️ Оновити пробіг'],
+          ['🔔 Нагадування', '📬 Сповіщення'],
           ['➕ Новий запис'],
           ['🔧 Послуги', '📞 Контакти'],
           ['⚙️ Профіль']
@@ -830,6 +981,8 @@ async function getMainKeyboard(chatId) {
       reply_markup: {
         keyboard: [
           ['📋 Мої записи', '➕ Додати авто'],
+          ['📖 Сервісна книга', '🛣️ Оновити пробіг'],
+          ['🔔 Нагадування', '📬 Сповіщення'],
           ['➕ Новий запис'],
           ['🔧 Послуги', '📞 Контакти'],
           ['⚙️ Профіль']
@@ -1095,6 +1248,356 @@ https://avtoservis.ua
 
 
 
+// === Клієнтські функції: пробіг, сервісна книга, нагадування, сповіщення ===
+
+const pendingMileageVin = new Map();
+const pendingMileageValue = new Map();
+const pendingReminder = new Map();
+
+async function requireClientCredentials(chatId) {
+  const isLinked = await userManager.isUserLinked(chatId);
+  if (!isLinked) {
+    await bot.sendMessage(chatId, '⚠️ Будь ласка, увійдіть в систему спочатку.', keyboards.auth);
+    return null;
+  }
+  try {
+    return await userManager.getServerCredentials(chatId);
+  } catch (e) {
+    await bot.sendMessage(chatId, '❌ Помилка авторизації. Увійдіть знову.', keyboards.auth);
+    return null;
+  }
+}
+
+async function sendVehiclePicker(chatId, callbackPrefix, title) {
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+  const vehicles = await AutoServiceAPI.getUserVehicles(credentials.userId, credentials.token);
+  if (!vehicles || vehicles.length === 0) {
+    await bot.sendMessage(chatId, '🚗 У вас ще немає автомобілів. Додайте авто через «➕ Додати авто».', await getMainKeyboard(chatId));
+    return;
+  }
+  const inlineKeyboard = vehicles.map((v) => [{
+    text: `${v.make || ''} ${v.model || ''} (${v.year || ''})`.trim() || 'Авто',
+    callback_data: `${callbackPrefix}${v.vin}`
+  }]);
+  inlineKeyboard.push([{ text: '⬅️ Назад', callback_data: 'back_to_main' }]);
+  await bot.sendMessage(chatId, title, { reply_markup: { inline_keyboard: inlineKeyboard } });
+}
+
+// --- Оновлення пробігу ---
+async function handleUpdateMileage(chatId, vin) {
+  pendingMileageVin.set(chatId, vin);
+  userStates.set(chatId, 'update_mileage');
+  await bot.sendMessage(chatId,
+    '🛣️ Введіть поточний пробіг автомобіля в км (ціле число):\n\n<i>Приклад: 125000</i>',
+    {
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: '❌ Скасувати', callback_data: 'back_to_main' }]] }
+    });
+}
+
+async function handleMileageInput(chatId, text) {
+  const trimmed = String(text || '').trim().replace(/\s/g, '');
+  if (!/^\d+$/.test(trimmed)) {
+    await bot.sendMessage(chatId, '❌ Потрібне ціле число кілометрів. Спробуйте ще раз:');
+    return;
+  }
+  const mileage = parseInt(trimmed, 10);
+  const vin = pendingMileageVin.get(chatId);
+  userStates.delete(chatId);
+  pendingMileageVin.delete(chatId);
+  if (!vin) {
+    await bot.sendMessage(chatId, '❌ Сесія оновлення пробігу втрачена. Спробуйте ще раз.', await getMainKeyboard(chatId));
+    return;
+  }
+
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+
+  try {
+    const vehicles = await AutoServiceAPI.getUserVehicles(credentials.userId, credentials.token);
+    const vehicle = vehicles.find((v) => v.vin === vin);
+    const current = vehicle?.mileage ? Number(vehicle.mileage) : 0;
+    if (mileage < current) {
+      // Підтвердження зменшення пробігу
+      pendingMileageVin.set(chatId, vin);
+      pendingMileageValue.set(chatId, mileage);
+      userStates.set(chatId, 'update_mileage_confirm');
+      await bot.sendMessage(chatId,
+        `⚠️ Новий пробіг (${mileage.toLocaleString('uk-UA')} км) менший за поточний (${current.toLocaleString('uk-UA')} км).\n\nПідтвердити оновлення?`,
+        {
+          reply_markup: {
+            inline_keyboard: [
+              [
+                { text: '✅ Так, оновити', callback_data: `mileage_confirm_${vin}` },
+                { text: '❌ Ні', callback_data: 'back_to_main' }
+              ]
+            ]
+          }
+        });
+      return;
+    }
+    await AutoServiceAPI.updateVehicle(vin, { mileage }, credentials.token);
+    await bot.sendMessage(chatId,
+      `✅ Пробіг оновлено: <b>${mileage.toLocaleString('uk-UA')} км</b>\n🚗 ${vehicle ? `${vehicle.make || ''} ${vehicle.model || ''}`.trim() : ''}`,
+      { parse_mode: 'HTML', ...(await getMainKeyboard(chatId)) });
+  } catch (error) {
+    logger.error('Error updating mileage:', error);
+    await bot.sendMessage(chatId, '❌ Не вдалося оновити пробіг. Спробуйте пізніше.', await getMainKeyboard(chatId));
+  }
+}
+
+async function confirmMileageUpdate(chatId, vin) {
+  const mileage = pendingMileageValue.get(chatId);
+  pendingMileageValue.delete(chatId);
+  if (!Number.isFinite(mileage)) {
+    userStates.delete(chatId);
+    pendingMileageVin.delete(chatId);
+    await bot.sendMessage(chatId, '❌ Сесія оновлення пробігу втрачена. Спробуйте ще раз.', await getMainKeyboard(chatId));
+    return;
+  }
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+  try {
+    await AutoServiceAPI.updateVehicle(vin, { mileage }, credentials.token);
+    await bot.sendMessage(chatId, `✅ Пробіг оновлено: <b>${Number(mileage).toLocaleString('uk-UA')} км</b>`, {
+      parse_mode: 'HTML',
+      ...(await getMainKeyboard(chatId))
+    });
+  } catch (error) {
+    await bot.sendMessage(chatId, '❌ Не вдалося оновити пробіг.', await getMainKeyboard(chatId));
+  } finally {
+    pendingMileageVin.delete(chatId);
+    userStates.delete(chatId);
+  }
+}
+
+// --- Сервісна книга ---
+async function handleServiceBook(chatId) {
+  await sendVehiclePicker(chatId, 'sb_vehicle_', '📖 Оберіть автомобіль для перегляду сервісної книги:');
+}
+
+async function showServiceRecords(chatId, vin) {
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+  try {
+    const records = await AutoServiceAPI.getServiceRecords(credentials.token, vin);
+    if (!records || records.length === 0) {
+      await bot.sendMessage(chatId, '📖 Сервісна книга порожня — записів про обслуговування немає.', await getMainKeyboard(chatId));
+      return;
+    }
+    const vehicles = await AutoServiceAPI.getUserVehicles(credentials.userId, credentials.token);
+    const vehicle = vehicles.find((v) => v.vin === vin);
+    let message = `📖 <b>Сервісна книга</b>\n🚗 ${vehicle ? `${vehicle.make || ''} ${vehicle.model || ''} (${vehicle.year || ''})`.trim() : ''}\n\n`;
+    const shown = records.slice(0, 10);
+    shown.forEach((r, i) => {
+      const date = r.service_date || r.serviceDate ? moment(r.service_date || r.serviceDate).format('DD.MM.YYYY') : '—';
+      const type = r.service_type || r.service_name || r.serviceType || 'Обслуговування';
+      const cost = r.cost ? ` — ${r.cost} грн` : '';
+      const mileage = r.mileage ? `, ${Number(r.mileage).toLocaleString('uk-UA')} км` : '';
+      message += `<b>${i + 1}.</b> ${date} — ${type}${mileage}${cost}\n`;
+    });
+    if (records.length > shown.length) {
+      message += `\n<i>... та ще ${records.length - shown.length} записів</i>`;
+    }
+    const inlineKeyboard = [
+      [{ text: '🔙 До списку авто', callback_data: 'back_to_service_book' }],
+      [{ text: '🏠 Головне меню', callback_data: 'back_to_main' }]
+    ];
+    await bot.sendMessage(chatId, message, { parse_mode: 'HTML', reply_markup: { inline_keyboard: inlineKeyboard } });
+  } catch (error) {
+    logger.error('Error loading service records:', error);
+    await bot.sendMessage(chatId, '❌ Не вдалося завантажити сервісну книгу.', await getMainKeyboard(chatId));
+  }
+}
+
+// --- Нагадування ---
+const REMINDER_TYPE_LABELS = {
+  maintenance: '🔧 ТО',
+  inspection: '🔍 Техогляд',
+  insurance: '🛡 Страховка',
+  custom: '📌 Інше'
+};
+
+async function handleReminders(chatId) {
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+  try {
+    const reminders = await AutoServiceAPI.getReminders(credentials.token);
+    const active = (reminders || []).filter((r) => !r.is_completed);
+    const done = (reminders || []).filter((r) => r.is_completed);
+
+    let message = '🔔 <b>Ваші нагадування</b>\n\n';
+    const inlineKeyboard = [];
+
+    if (active.length === 0 && done.length === 0) {
+      message += 'Нагадувань немає. Створіть перше!';
+    } else {
+      if (active.length > 0) {
+        message += '<b>Активні:</b>\n';
+        active.slice(0, 10).forEach((r, i) => {
+          const due = r.due_date ? moment(r.due_date).format('DD.MM.YYYY') : (r.due_mileage ? `${r.due_mileage} км` : '—');
+          const typeLabel = REMINDER_TYPE_LABELS[r.reminder_type] || '📌';
+          message += `${i + 1}. ${typeLabel} ${r.title}\n   📅 ${due}\n`;
+          inlineKeyboard.push([
+            { text: `✅ Виконано: ${String(r.title).slice(0, 20)}`, callback_data: `rem_done_${r.id}` },
+            { text: '🗑 Видалити', callback_data: `rem_del_${r.id}` }
+          ]);
+        });
+      }
+      if (done.length > 0) {
+        message += `\n<b>Виконані:</b> ${done.length}`;
+      }
+    }
+    inlineKeyboard.push([{ text: '➕ Нове нагадування', callback_data: 'rem_new' }]);
+    inlineKeyboard.push([{ text: '🏠 Головне меню', callback_data: 'back_to_main' }]);
+
+    await bot.sendMessage(chatId, message, { parse_mode: 'HTML', reply_markup: { inline_keyboard: inlineKeyboard } });
+  } catch (error) {
+    logger.error('Error loading reminders:', error);
+    await bot.sendMessage(chatId, '❌ Не вдалося завантажити нагадування.', await getMainKeyboard(chatId));
+  }
+}
+
+async function startReminderCreation(chatId) {
+  pendingReminder.set(chatId, {});
+  userStates.set(chatId, 'reminder_title');
+  await bot.sendMessage(chatId, '➕ <b>Нове нагадування</b>\n\nВведіть назву нагадування:\n\n<i>Приклад: Заміна мастила</i>', {
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [[{ text: '❌ Скасувати', callback_data: 'back_to_main' }]] }
+  });
+}
+
+async function handleReminderTitle(chatId, text) {
+  const pending = pendingReminder.get(chatId) || {};
+  pending.title = String(text || '').trim();
+  pendingReminder.set(chatId, pending);
+  userStates.set(chatId, 'reminder_type');
+  await bot.sendMessage(chatId, 'Оберіть тип нагадування:', {
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: '🔧 ТО', callback_data: 'rem_type_maintenance' },
+          { text: '🔍 Техогляд', callback_data: 'rem_type_inspection' }
+        ],
+        [
+          { text: '🛡 Страховка', callback_data: 'rem_type_insurance' },
+          { text: '📌 Інше', callback_data: 'rem_type_custom' }
+        ],
+        [{ text: '❌ Скасувати', callback_data: 'back_to_main' }]
+      ]
+    }
+  });
+}
+
+async function handleReminderType(chatId, type) {
+  const pending = pendingReminder.get(chatId) || {};
+  pending.reminder_type = type;
+  pendingReminder.set(chatId, pending);
+  userStates.set(chatId, 'reminder_date');
+  await bot.sendMessage(chatId,
+    'Введіть дату нагадування у форматі <b>ДД.ММ.РРРР</b> або пробіг у км (число):\n\n<i>Приклад: 15.01.2026 або 150000</i>\n\nАбо надішліть «-», щоб пропустити.',
+    {
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: '❌ Скасувати', callback_data: 'back_to_main' }]] }
+    });
+}
+
+async function handleReminderDate(chatId, text) {
+  const pending = pendingReminder.get(chatId) || {};
+  const value = String(text || '').trim();
+  if (value !== '-') {
+    const dateMatch = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    const mileageMatch = value.match(/^\d+$/);
+    if (dateMatch) {
+      pending.due_date = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}T00:00:00.000Z`;
+    } else if (mileageMatch) {
+      pending.due_mileage = parseInt(value, 10);
+    } else {
+      await bot.sendMessage(chatId, '❌ Невірний формат. Введіть дату ДД.ММ.РРРР, пробіг у км або «-»:');
+      return;
+    }
+  }
+
+  // Вибір автомобіля (необов'язково)
+  userStates.set(chatId, 'reminder_vehicle');
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+  const vehicles = await AutoServiceAPI.getUserVehicles(credentials.userId, credentials.token);
+  const inlineKeyboard = [[{ text: '🚗 Без прив\'язки до авто', callback_data: 'rem_veh_none' }]];
+  (vehicles || []).forEach((v) => {
+    inlineKeyboard.push([{ text: `${v.make || ''} ${v.model || ''}`.trim() || 'Авто', callback_data: `rem_veh_${v.vin}` }]);
+  });
+  inlineKeyboard.push([{ text: '❌ Скасувати', callback_data: 'back_to_main' }]);
+  await bot.sendMessage(chatId, 'До якого автомобіля прив\'язати нагадування?', { reply_markup: { inline_keyboard: inlineKeyboard } });
+}
+
+async function finishReminderCreation(chatId, vin) {
+  const pending = pendingReminder.get(chatId) || {};
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+  try {
+    const data = {
+      title: pending.title,
+      reminder_type: pending.reminder_type || 'custom',
+      vehicle_vin: vin || null
+    };
+    if (pending.due_date) data.due_date = pending.due_date;
+    if (pending.due_mileage) data.due_mileage = pending.due_mileage;
+    if (pending.description) data.description = pending.description;
+    await AutoServiceAPI.createReminder(data, credentials.token);
+    await bot.sendMessage(chatId, `✅ Нагадування «${pending.title}» створено!`, await getMainKeyboard(chatId));
+  } catch (error) {
+    logger.error('Error creating reminder:', error);
+    await bot.sendMessage(chatId, '❌ Не вдалося створити нагадування.', await getMainKeyboard(chatId));
+  } finally {
+    pendingReminder.delete(chatId);
+    userStates.delete(chatId);
+  }
+}
+
+// --- Сповіщення ---
+async function handleNotifications(chatId) {
+  const credentials = await requireClientCredentials(chatId);
+  if (!credentials) return;
+  try {
+    const notifications = await AutoServiceAPI.getNotifications(credentials.token);
+    const list = Array.isArray(notifications) ? notifications : (notifications?.data || []);
+    const unread = list.filter((n) => !n.is_read);
+
+    let message = '📬 <b>Сповіщення</b>\n\n';
+    if (list.length === 0) {
+      message += 'Сповіщень немає.';
+    } else {
+      list.slice(0, 10).forEach((n, i) => {
+        const date = n.created_at ? moment(n.created_at).format('DD.MM.YYYY HH:mm') : '';
+        message += `${n.is_read ? '✓' : '•'} ${n.title || 'Сповіщення'}\n   ${n.message || ''} ${date}\n`;
+      });
+      if (list.length > 10) message += `\n<i>... та ще ${list.length - 10}</i>`;
+    }
+    const inlineKeyboard = [];
+    if (unread.length > 0) {
+      inlineKeyboard.push([{ text: `✅ Прочитати всі (${unread.length})`, callback_data: 'notif_read_all' }]);
+    }
+    inlineKeyboard.push([{ text: '🔄 Оновити', callback_data: 'notif_refresh' }]);
+    inlineKeyboard.push([{ text: '🏠 Головне меню', callback_data: 'back_to_main' }]);
+
+    await bot.sendMessage(chatId, message, { parse_mode: 'HTML', reply_markup: { inline_keyboard: inlineKeyboard } });
+  } catch (error) {
+    logger.error('Error loading notifications:', error);
+    await bot.sendMessage(chatId, '❌ Не вдалося завантажити сповіщення.', await getMainKeyboard(chatId));
+  }
+}
+
+// Прив'язка Telegram-чату на сервері після логіну (не блокуюче)
+async function linkTelegramToServer(chatId, token) {
+  try {
+    await AutoServiceAPI.linkTelegram(chatId, token);
+  } catch (e) {
+    logger.warn('Не вдалося прив\'язати Telegram на сервері:', e.response?.data || e.message);
+  }
+}
+
 // Допоміжна функція для старту заповнення відсутнього поля
 async function startFillingMissingField(chatId, field, carData = {}) {
   let prompt = '';
@@ -1163,6 +1666,33 @@ bot.on('message', async (msg) => {
     // Ігноруємо команди та повідомлення без тексту
     if (!text || text.startsWith('/')) return;
 
+    // Обробка станів багатокрокових флоу (пробіг, нагадування, додавання авто)
+    const currentState = userStates.get(chatId);
+    if (currentState === 'update_mileage') {
+      await handleMileageInput(chatId, text);
+      return;
+    }
+    if (currentState === 'reminder_title') {
+      await handleReminderTitle(chatId, text);
+      return;
+    }
+    if (currentState === 'reminder_date') {
+      await handleReminderDate(chatId, text);
+      return;
+    }
+    if (currentState === 'reminder_type') {
+      await bot.sendMessage(chatId, 'Оберіть тип нагадування кнопкою нижче ⬇️');
+      return;
+    }
+    if (currentState === 'update_mileage_confirm') {
+      await bot.sendMessage(chatId, 'Підтвердіть оновлення пробігу кнопкою нижче ⬇️');
+      return;
+    }
+    if (currentState && currentState.startsWith('add_vehicle_')) {
+      await handleAddVehicleFlow(chatId, text, currentState);
+      return;
+    }
+
     // Уніфікована обробка держномерів тут (єдиний вхід)
     const plateRegex = /^[A-ZА-ЯІЇЄ0-9]{5,10}$/i;
     const trimmed = (text || '').trim();
@@ -1193,8 +1723,23 @@ bot.on('message', async (msg) => {
     }
 
     switch (text) {
+      case '📋 Мої записи':
+        await BotCommands.handleMyAppointments(msg);
+        break;
       case '🚗 Мої авто':
         await BotCommands.handleMyVehicles(msg);
+        break;
+      case '📖 Сервісна книга':
+        await handleServiceBook(chatId);
+        break;
+      case '🛣️ Оновити пробіг':
+        await sendVehiclePicker(chatId, 'upd_mileage_', '🛣️ Оберіть автомобіль для оновлення пробігу:');
+        break;
+      case '🔔 Нагадування':
+        await handleReminders(chatId);
+        break;
+      case '📬 Сповіщення':
+        await handleNotifications(chatId);
         break;
       case '➕ Новий запис':
         await appointmentFlow.startFlow(chatId);
@@ -1234,6 +1779,12 @@ bot.on('message', async (msg) => {
       break;
     case '🚪 Вийти з облікового запису':
       // Вихід з облікового запису
+      try {
+        const creds = await userManager.getServerCredentials(chatId);
+        if (creds?.token) {
+          await AutoServiceAPI.unlinkTelegram(creds.token).catch(() => {});
+        }
+      } catch (e) { /* токен уже невалідний — не критично */ }
       await userManager.unlinkUserFromServer(chatId);
       await bot.sendMessage(chatId, 
         '🚪 Ви успішно вийшли з облікового запису. Для доступу до всіх функцій бота, будь ласка, авторизуйтесь знову.', 
@@ -1406,6 +1957,7 @@ bot.on('contact', async (msg) => {
           }
           console.log('[Bot] Linking user to server:', { chatId, userId: user.id, hasToken: !!token });
           await userManager.linkUserToServer(chatId, user.id, token, undefined, user.role);
+          linkTelegramToServer(chatId, token);
           
           // Перевіряємо, чи дані збереглися
           const savedUser = await userManager.getUser(chatId);
@@ -1506,6 +2058,7 @@ async function processRegistration(chatId, userData) {
           return;
         }
         await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
+        linkTelegramToServer(chatId, loginToken);
         await bot.sendMessage(chatId, '✅ Ви успішно авторизовані!', await getMainKeyboard(chatId));
         return;
       } else {
@@ -1548,6 +2101,7 @@ async function processRegistration(chatId, userData) {
             return;
           }
           await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
+          linkTelegramToServer(chatId, loginToken);
           
           const savedUser = await userManager.getUser(chatId);
           console.log('[Bot] User data after auto-linking:', savedUser ? 'saved successfully' : 'failed to save');
@@ -1588,6 +2142,7 @@ async function processRegistration(chatId, userData) {
             return;
           }
           await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
+          linkTelegramToServer(chatId, loginToken);
           await bot.sendMessage(chatId, '✅ Ви успішно авторизовані!', await getMainKeyboard(chatId));
           return;
         }
@@ -1611,6 +2166,7 @@ async function processRegistration(chatId, userData) {
             return;
           }
           await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
+          linkTelegramToServer(chatId, loginToken);
           await bot.sendMessage(chatId, '✅ Ви успішно авторизовані!', await getMainKeyboard(chatId));
           return;
         }
