@@ -8,6 +8,10 @@ const { getDb } = require('../db/d1');
 const mailer = require('../services/mailer');
 
 const allowedUserFields = new Set(['email', 'phone', 'id']);
+// Технічні email-заглушки (Telegram/phone-реєстрація) — реальна поштова скринька
+// відсутня, підтверджувати нічого, тому email_verified виставляємо одразу.
+const isPlaceholderEmail = (value) =>
+  typeof value === 'string' && /@(telegram|phone)\.local$/i.test(value.trim());
 let googleClient = null;
 
 const normalizeRole = (value) => (value == null ? '' : String(value).trim().toLowerCase());
@@ -154,6 +158,7 @@ exports.login = async (req, res) => {
 
     const requiresEmailConfirmation =
       Boolean(user.email) &&
+      !isPlaceholderEmail(user.email) &&
       Boolean(user.email_verification_token_hash) &&
       Number(user.email_verified || 0) !== 1;
 
@@ -717,7 +722,7 @@ exports.register = async (req, res) => {
       ? String(process.env.APP_BASE_URL).trim()
       : 'http://localhost:5173';
 
-    const requiresEmailConfirmation = Boolean(hasEmail);
+    const requiresEmailConfirmation = Boolean(hasEmail) && !isPlaceholderEmail(email);
     const verificationTokenPlain = requiresEmailConfirmation
       ? crypto.randomBytes(32).toString('hex')
       : null;

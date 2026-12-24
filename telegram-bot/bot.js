@@ -2423,7 +2423,7 @@ async function processRegistration(chatId, userData) {
     const response = await AutoServiceAPI.registerUser(userData);
     console.log('[Bot] Registration response:', JSON.stringify(response, null, 2));
     
-    if (response && response.success === true) {
+    if (response && (response.success === true || response.status === 'success')) {
       try {
         const loginResponse = await AutoServiceAPI.loginUser({ phone });
         console.log('[Bot] Auto-login after registration response:', JSON.stringify(loginResponse, null, 2));
