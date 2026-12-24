@@ -2020,6 +2020,24 @@ bot.on('message', async (msg) => {
       return;
     }
 
+    // Телефонний номер текстом — пробуємо увійти/зареєструватися
+    const trimmedEarly = (text || '').trim();
+    const phoneNormalized = normalizePhone(trimmedEarly);
+    if (/^\+380\d{9}$/.test(phoneNormalized)) {
+      const localUser = await userManager.getUser(chatId);
+      if (!localUser?.isLinkedToServer?.()) {
+        userStates.delete(chatId);
+        await processRegistration(chatId, {
+          phone: phoneNormalized,
+          firstName: msg.from.first_name,
+          lastName: msg.from.last_name,
+          username: msg.from.username,
+          role: 'client'
+        });
+        return;
+      }
+    }
+
     // Уніфікована обробка держномерів тут (єдиний вхід)
     const plateRegex = /^[A-ZА-ЯІЇЄ0-9]{5,10}$/i;
     const trimmed = (text || '').trim();
