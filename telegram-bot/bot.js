@@ -578,6 +578,14 @@ bot.on('callback_query', async (callbackQuery) => {
   }
 });
 
+// Бот призначений лише для клієнтів СТО
+const CLIENT_ONLY_MESSAGE =
+  'ℹ️ Цей бот призначений для клієнтів СТО.\n\n' +
+  'Для робочих функцій (запис на ТО, база клієнтів) використовуйте веб-застосунок Avtoservis.';
+function isClientRole(role) {
+  return !role || role === 'client';
+}
+
 // Клавіатури
 const keyboards = {
   main: {
@@ -841,7 +849,7 @@ class BotCommands {
     const isLinked = await userManager.isUserLinked(chatId);
     const welcomeMessage = isLinked 
       ? `🚗 Ласкаво просимо, ${username}!\n\nВи успішно авторизовані в системі.`
-      : `🚗 Ласкаво просимо до Автосервісу, ${username}!\n\nЯ ваш персональний помічник для запису на обслуговування автомобіля.`;
+      : `🚗 Ласкаво просимо до Avtoservis, ${username}!\n\nЯ ваш помічник для перегляду сервісу та сервісної книги вашого авто.`;
 
     const keyboard = await getMainKeyboard(chatId);
     await bot.sendMessage(chatId, welcomeMessage, keyboard);
@@ -860,6 +868,9 @@ class BotCommands {
 <b>Функції:</b>
 📋 <b>Мої записи</b> - Переглянути активні записи
 🚗 <b>Мої авто</b> - Переглянути ваші автомобілі
+📖 <b>Сервісна книга</b> - Історія обслуговування авто
+🛣️ <b>Оновити пробіг</b> - Повідомити актуальний пробіг
+🔔 <b>Нагадування</b> - Переглянути та керувати нагадуваннями
 ➕ <b>Новий запис</b> - Записатися на обслуговування
 🔧 <b>Послуги</b> - Переглянути доступні послуги
 📞 <b>Контакти</b> - Контактна інформація
@@ -1151,34 +1162,6 @@ bot.on('message', async (msg) => {
 
     // Ігноруємо команди та повідомлення без тексту
     if (!text || text.startsWith('/')) return;
-    const registrationState = userStates.get(chatId);
-    if (registrationState === 'register_role') {
-      if (text === '👤 Я клієнт' || text === '🧰 Я механік') {
-        const pending = registrationData.get(chatId);
-        if (!pending) {
-          userStates.delete(chatId);
-          await bot.sendMessage(chatId, '❌ Не вдалося знайти дані для реєстрації. Спробуйте ще раз.', keyboards.auth);
-          return;
-        }
-        const role = text === '🧰 Я механік' ? 'master' : 'client';
-        const userData = { ...pending, role };
-        try {
-          await processRegistration(chatId, userData);
-        } finally {
-          registrationData.delete(chatId);
-          userStates.delete(chatId);
-        }
-        return;
-      }
-      await bot.sendMessage(chatId, 'Будь ласка, оберіть роль за допомогою кнопок нижче.', {
-        reply_markup: {
-          keyboard: [['👤 Я клієнт', '🧰 Я механік'], ['❌ Скасувати']],
-          resize_keyboard: true,
-          one_time_keyboard: true
-        }
-      });
-      return;
-    }
 
     // Уніфікована обробка держномерів тут (єдиний вхід)
     const plateRegex = /^[A-ZА-ЯІЇЄ0-9]{5,10}$/i;
@@ -1381,15 +1364,19 @@ bot.on('contact', async (msg) => {
     const phone = normalizePhone(msg.contact.phone_number);
     const state = userStates.get(chatId) || 'login';
     if (state === 'register') {
+      // Бот лише для клієнтів — роль завжди client, без вибору
       const userData = {
         phone,
         firstName: msg.from.first_name,
         lastName: msg.from.last_name,
-        username: msg.from.username
+        username: msg.from.username,
+        role: 'client'
       };
-      registrationData.set(chatId, userData);
-      userStates.set(chatId, 'register_role');
-      await promptRoleSelection(chatId);
+      try {
+        await processRegistration(chatId, userData);
+      } finally {
+        userStates.delete(chatId);
+      }
       return;
     } else {
       // Авторизація існуючого користувача
@@ -1413,6 +1400,10 @@ bot.on('contact', async (msg) => {
         });
         
         if (isSuccess && token && user) {
+          if (!isClientRole(user.role)) {
+            await bot.sendMessage(chatId, CLIENT_ONLY_MESSAGE, keyboards.auth);
+            return;
+          }
           console.log('[Bot] Linking user to server:', { chatId, userId: user.id, hasToken: !!token });
           await userManager.linkUserToServer(chatId, user.id, token, undefined, user.role);
           
@@ -1496,16 +1487,6 @@ bot.on('contact', async (msg) => {
   }
 });
 
-async function promptRoleSelection(chatId) {
-  await bot.sendMessage(chatId, 'Оберіть вашу роль:', {
-    reply_markup: {
-      keyboard: [['👤 Я клієнт', '🧰 Я механік'], ['❌ Скасувати']],
-      resize_keyboard: true,
-      one_time_keyboard: true
-    }
-  });
-}
-
 async function processRegistration(chatId, userData) {
   const phone = userData.phone;
   try {
@@ -1520,6 +1501,10 @@ async function processRegistration(chatId, userData) {
       const loginUser = loginResponse.user;
       
       if (isLoginSuccess && loginToken && loginUser) {
+        if (!isClientRole(loginUser.role)) {
+          await bot.sendMessage(chatId, CLIENT_ONLY_MESSAGE, keyboards.auth);
+          return;
+        }
         await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
         await bot.sendMessage(chatId, '✅ Ви успішно авторизовані!', await getMainKeyboard(chatId));
         return;
@@ -1558,6 +1543,10 @@ async function processRegistration(chatId, userData) {
         
         if (isLoginSuccess && loginToken && loginUser) {
           console.log('[Bot] Auto-linking user after registration:', { chatId, userId: loginUser.id, hasToken: !!loginToken });
+          if (!isClientRole(loginUser.role)) {
+            await bot.sendMessage(chatId, CLIENT_ONLY_MESSAGE, keyboards.auth);
+            return;
+          }
           await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
           
           const savedUser = await userManager.getUser(chatId);
@@ -1594,6 +1583,10 @@ async function processRegistration(chatId, userData) {
         const loginUser = loginResponse.user;
         
         if (isLoginSuccess && loginToken && loginUser) {
+          if (!isClientRole(loginUser.role)) {
+            await bot.sendMessage(chatId, CLIENT_ONLY_MESSAGE, keyboards.auth);
+            return;
+          }
           await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
           await bot.sendMessage(chatId, '✅ Ви успішно авторизовані!', await getMainKeyboard(chatId));
           return;
@@ -1613,6 +1606,10 @@ async function processRegistration(chatId, userData) {
         const loginUser = loginResponse.user;
         
         if (isLoginSuccess && loginToken && loginUser) {
+          if (!isClientRole(loginUser.role)) {
+            await bot.sendMessage(chatId, CLIENT_ONLY_MESSAGE, keyboards.auth);
+            return;
+          }
           await userManager.linkUserToServer(chatId, loginUser.id, loginToken, undefined, loginUser.role || userData.role);
           await bot.sendMessage(chatId, '✅ Ви успішно авторизовані!', await getMainKeyboard(chatId));
           return;
