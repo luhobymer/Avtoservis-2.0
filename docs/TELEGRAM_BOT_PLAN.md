@@ -50,7 +50,8 @@
   - [x] `GET /api/telegram/maintenance/:vin` — через `maintenanceRoutes`.
 - [x] **2.8.** У `telegramController.js` додано `linkTelegram`/`unlinkTelegram`; решта — mount існуючих роутів (`serviceRecords`, `reminders`, `notifications`, `maintenance`) та `vehicleController.updateVehicle`.
 - [x] **2.9.** Авторизація: `/api/telegram/*` = apiKey + JWT `auth`; `POST /link` додатково вимагає `role=client`; бот блокує не-клієнтів при логіні (п.3.1). Всі дані scoped по `req.user`.
-- [x] **2.10.** Тести: `server/tests/telegram-routes.test.js` — 12 тестів (apiKey 401/403, link/unlink, role=client 403, reminders/service-records/notifications 200, mileage update 200/400). Пройшли.
+- [x] **2.9a.** `POST /api/telegram/users/telegram-login` — вхід за номером телефону без пароля (Telegram верифікує контакт через `request_contact`); працює для акаунтів, створених і через веб. Тільки apiKey, без JWT. Бот `loginUser()` переведено на нього.
+- [x] **2.10.** Тести: `server/tests/telegram-routes.test.js` — 15 тестів (apiKey 401/403, link/unlink, role=client 403, reminders/service-records/notifications 200, mileage update 200/400, telegram-login 401/404/200). Пройшли.
 
 ---
 
@@ -83,13 +84,22 @@
 
 ### 4.4. Перегляд сервісів / записів (наявне — доопрацювати)
 - [x] **4.4.1.** «📋 Мої записи» — inline-кнопки `apt_view_<id>` (деталі) і `apt_cancel_<id>` (скасування для pending/confirmed/new через `PUT /appointments/:id/status`), `apt_list` — назад до списку.
-- [ ] **4.4.2.** «🔧 Послуги» — згрупувати за категоріями/станціями, кнопка «Записатися» → `appointmentFlow`.
+- [ ] **4.4.2.** «🔧 Послуги» — згрупувати за категоріями/станціями, кнопка «Записатися» → `appointmentFlow`. **Відкладено:** кнопки «Послуги» і «Новий запис» тимчасово прибрані з меню (флоу запису на ТО доступний через «Мої авто» → «Записатися на ТО»).
 - [x] **4.4.3.** Сповіщення «📬 Сповіщення» — список + «Прочитати всі» (`notif_read_all`) + «Оновити».
 
 ### 4.5. Технічне
 - [ ] **4.5.1.** Рефакторинг: винести обробники з `bot.js` (~2500 рядків) у `src/handlers/*` — `bot.js` лишити як точкою входу.
 - [~] **4.5.2.** Валідація вводу: пробіг (`/^\d+$/`), дата ДД.ММ.РРРР — у хендлерах; не через `src/validator.js`.
-- [x] **4.5.3.** Стани `update_mileage`, `reminder_title`, `reminder_date` + скасування через «❌ Скасувати»; `add_vehicle_*` стани підключено до `handleAddVehicleFlow` (був мертвий код — флоу додавання авто був зламаний).
+- [x] **4.5.3.** Стани `update_mileage`, `reminder_title`, `reminder_date`, `sbrec_*` + скасування через «❌ Скасувати»/`back_to_main` (очищає `userStates`, `pendingReminder`, `pendingServiceRecord`, `pendingMileage*`, `vehicleData`, `appointmentFlow`); `add_vehicle_*` стани підключено до `handleAddVehicleFlow`.
+- [x] **4.5.7.** Виправлені критичні баги (за результатами ручного тестування на проді):
+  - `/start`, `/help` були мертвим кодом — бот мовчав на всі повідомлення.
+  - Текстові кнопки меню («📞 Контакти» тощо) транслітерувались у латиницю і підпадали під regex держномера → хибний пошук авто. Тепер пошук за номером тільки якщо є цифри.
+  - Номер телефону текстом не оброблявся як логін — додано гілку phone→`processRegistration`.
+  - Сервер вимагав email-підтвердження для `@telegram.local`/`@phone.local` → логін завжди падав; тепер `.local` вважаються верифікованими.
+  - `back_to_main` передавав reply-клавіатуру в `editMessageText` (підтримує лише inline) → кнопка «Скасувати» падала мовчки; тепер inline чиститься + меню окремим повідомленням.
+  - `appointmentFlow.handleMessage()` ніколи не викликався → флоу «Запис на ТО» стартував, але відповіді ігнорувались; додано виклик у message-handler + глобальне «❌ Скасувати»/«⬅️ Назад» на першому кроці.
+  - `getMechanicsByStation` ходив на `/api/mechanics` без JWT → 401; тепер передає `Authorization`.
+  - `handleProfile` викликав неіснуючі `getTokenExpirationTime()`/`getNotificationsEnabled()` → TypeError; виправлено на `tokenExpires`/`preferences.notifications`.
 - [ ] **4.5.4.** Локалізація uk/ru/en для нових повідомлень.
 - [ ] **4.5.5.** Обробка `chat not found`/`blocked` — на сервері реалізовано (auto-clear `telegram_chat_id`); у боті — не потрібно.
 - [ ] **4.5.6.** Rate limiting на callback/повідомлення — перевірити покриття.
@@ -110,7 +120,7 @@
 ## 6. Тестування
 
 - [ ] **6.1.** Jest-тести бота (`telegram-bot/tests/`): нові хендлери mileage/serviceBook/reminders — мок `bot` і `apiClient`.
-- [ ] **6.2.** Jest-тести сервера: нові `/api/telegram/*` ендпоінти (401 без JWT, 403 не-клієнт, 200 happy path).
+- [x] **6.2.** Jest-тести сервера: `server/tests/telegram-routes.test.js` — 15 тестів passing (apiKey, link/unlink, role=client, resources, mileage, telegram-login).
 - [ ] **6.3.** Ручне тестування: `npm run dev:polling` локально + `SERVER_API_URL=http://localhost:5001`; повний флоу: /start → контакт → запис → сервісна книга → оновлення пробігу → нагадування.
 - [ ] **6.4.** Тест webhook-режиму локально (ngrok/cloudflared tunnel) перед продом.
 - [ ] **6.5.** Перевірити cron-джоби: `POST /api/reminders/run-check` і новий mileage-request — запуск вручну, ідемпотентність.

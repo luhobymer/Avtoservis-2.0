@@ -92,6 +92,16 @@ class AppointmentFlow {
     const flow = this.flows.get(chatId);
     if (!flow) return false;
 
+    // Глобальне скасування на будь-якому кроці
+    if (text === '❌ Скасувати') {
+      this.flows.delete(chatId);
+      await this.bot.sendMessage(chatId,
+        '❌ Запис скасовано.',
+        { reply_markup: { remove_keyboard: true } });
+      await this.returnToMainMenu(chatId);
+      return true;
+    }
+
     try {
       switch (flow.step) {
         case 'select_vehicle':
@@ -134,6 +144,15 @@ class AppointmentFlow {
   }
 
   async handleVehicleSelection(chatId, text, flow) {
+    if (text === '⬅️ Назад') {
+      this.flows.delete(chatId);
+      await this.bot.sendMessage(chatId,
+        '❌ Запис скасовано.',
+        { reply_markup: { remove_keyboard: true } });
+      await this.returnToMainMenu(chatId);
+      return true;
+    }
+
     const index = parseInt(text.split('.')[0]) - 1;
     const vehicle = flow.data.vehicles[index];
 
@@ -232,7 +251,7 @@ class AppointmentFlow {
 
   async showMechanicSelection(chatId, stationId) {
     try {
-      const mechanics = await this.getMechanicsByStation(stationId);
+      const mechanics = await this.getMechanicsByStation(chatId, stationId);
       
       if (mechanics.length === 0) {
         await this.bot.sendMessage(chatId, 
@@ -577,10 +596,16 @@ ${selected.notes ? `📝 Примітки: ${selected.notes}` : ''}
     }
   }
 
-  async getMechanicsByStation(stationId) {
+  async getMechanicsByStation(chatId, stationId) {
     try {
+      const user = await userManager.getUser(chatId);
+      if (!user?.token) {
+        throw new Error('Користувач не авторизований');
+      }
       // Отримуємо всіх механіків і фільтруємо за станцією локально
-      const response = await this.api.get('/api/mechanics');
+      const response = await this.api.get('/api/mechanics', {
+        headers: { 'Authorization': `Bearer ${user.token}` }
+      });
       const mechanics = Array.isArray(response.data) ? response.data : [];
       return mechanics.filter(m => 
         m.service_station_id === stationId ||
@@ -647,8 +672,10 @@ ${selected.notes ? `📝 Примітки: ${selected.notes}` : ''}
         reply_markup: {
           keyboard: [
             ['📋 Мої записи', '🚗 Мої авто'],
-            ['➕ Новий запис', '➕ Додати авто'],
-            ['🔧 Послуги', '📞 Контакти'],
+            ['➕ Додати авто'],
+            ['📖 Сервісна книга', '🛣️ Оновити пробіг'],
+            ['🔔 Нагадування', '📬 Сповіщення'],
+            ['📞 Контакти'],
             ['⚙️ Профіль']
           ],
           resize_keyboard: true

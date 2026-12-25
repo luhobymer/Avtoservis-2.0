@@ -352,12 +352,20 @@ bot.on('callback_query', async (callbackQuery) => {
         pendingMileageVin.delete(chatId);
         pendingMileageValue.delete(chatId);
         vehicleData.delete(chatId);
+        appointmentFlow.cancelFlow(chatId);
         const mainKeyboard = await getMainKeyboard(chatId);
-        await bot.editMessageText('🏠 Головне меню', {
-          chat_id: chatId,
-          message_id: messageId,
-          reply_markup: mainKeyboard.reply_markup
-        });
+        // editMessageText не підтримує reply-клавіатуру — очищаємо inline-кнопки
+        // і надсилаємо головне меню окремим повідомленням
+        try {
+          await bot.editMessageText('🏠 Головне меню', {
+            chat_id: chatId,
+            message_id: messageId,
+            reply_markup: { inline_keyboard: [] }
+          });
+        } catch (e) {
+          // повідомлення могло бути видалене — не критично
+        }
+        await bot.sendMessage(chatId, 'Оберіть дію:', mainKeyboard);
         break;
 
       case 'add_vehicle':
@@ -2017,6 +2025,9 @@ bot.on('message', async (msg) => {
       return;
     }
 
+    // Активний потік запису на ТО (власна мапа flows, не userStates)
+    if (await appointmentFlow.handleMessage(chatId, text)) return;
+
     // Телефонний номер текстом — пробуємо увійти/зареєструватися
     const trimmedEarly = (text || '').trim();
     const phoneNormalized = normalizePhone(trimmedEarly);
@@ -2114,10 +2125,18 @@ bot.on('message', async (msg) => {
       if (userStates.has(chatId)) {
         userStates.delete(chatId);
         registrationData.delete(chatId);
-        await bot.sendMessage(chatId, '❌ Дію скасовано.', keyboards.auth);
-      } else {
-        // Скасування запису на сервіс
+        pendingReminder.delete(chatId);
+        pendingServiceRecord.delete(chatId);
+        pendingMileageVin.delete(chatId);
+        pendingMileageValue.delete(chatId);
+        vehicleData.delete(chatId);
         appointmentFlow.cancelFlow(chatId);
+        await bot.sendMessage(chatId, '❌ Дію скасовано.', await getMainKeyboard(chatId));
+      } else {
+        // Скасування запису на сервіс та інших флоу
+        appointmentFlow.cancelFlow(chatId);
+        pendingReminder.delete(chatId);
+        pendingServiceRecord.delete(chatId);
         await bot.sendMessage(chatId, '❌ Дію скасовано.', await getMainKeyboard(chatId));
       }
       break;
