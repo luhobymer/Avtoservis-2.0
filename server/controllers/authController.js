@@ -305,6 +305,73 @@ exports.login = async (req, res) => {
   }
 };
 
+/**
+ * Вхід для Telegram-бота за номером телефону без пароля.
+ * Викликається лише через /api/telegram/* (apiKey middleware),
+ * бот отримує верифікований Telegram номер через request_contact.
+ */
+exports.telegramLogin = async (req, res) => {
+  try {
+    const phone = req.body?.phone ? normalizePhone(String(req.body.phone).trim()) : null;
+
+    if (!phone || !isPhoneValid(phone)) {
+      return res.status(400).json({
+        status: 'error',
+        code: 'INVALID_PHONE',
+        message: 'Необхідно вказати коректний номер телефону',
+      });
+    }
+
+    const user = await getUserByField('phone', phone);
+
+    if (!user) {
+      return res.status(404).json({
+        status: 'error',
+        code: 'USER_NOT_FOUND',
+        message: 'Користувача з таким номером не знайдено',
+      });
+    }
+
+    const tokenPair = generateTokenPair(user.id, user.role, user.email || user.phone);
+
+    try {
+      await insertRefreshToken(user.id, tokenPair.refreshToken);
+    } catch (tokenError) {
+      console.error('[Auth] Error saving refresh token (telegram):', tokenError);
+    }
+
+    const userResponse = {
+      id: user.id,
+      role: user.role,
+      twoFactorEnabled: !!user.two_factor_enabled,
+    };
+    if (user.name) userResponse.name = user.name;
+    if (user.email) userResponse.email = user.email;
+    if (user.phone) userResponse.phone = user.phone;
+    if (user.first_name) userResponse.firstName = user.first_name;
+    if (user.last_name) userResponse.lastName = user.last_name;
+    if (user.patronymic) userResponse.patronymic = user.patronymic;
+    if (user.region) userResponse.region = user.region;
+    if (user.city) userResponse.city = user.city;
+
+    res.json({
+      status: 'success',
+      token: tokenPair.accessToken,
+      refresh_token: tokenPair.refreshToken,
+      token_type: 'Bearer',
+      expires_in: tokenPair.expiresIn,
+      user: userResponse,
+    });
+  } catch (err) {
+    console.error('[Auth] Telegram login error:', err);
+    res.status(500).json({
+      status: 'error',
+      code: 'SERVER_ERROR',
+      message: 'Помилка сервера при автентифікації',
+    });
+  }
+};
+
 exports.googleLogin = async (req, res) => {
   try {
     const { idToken, token2fa } = req.body || {};

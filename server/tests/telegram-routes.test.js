@@ -118,6 +118,50 @@ describe('Telegram Bot API (/api/telegram)', () => {
     });
   });
 
+  describe('Telegram login (phone-only)', () => {
+    const phoneHeaders = { 'x-api-key': API_KEY };
+
+    test('POST /users/telegram-login без api key → 401', async () => {
+      const res = await request(app)
+        .post('/api/telegram/users/telegram-login')
+        .send({ phone: '+380991234567' });
+      expect(res.status).toBe(401);
+    });
+
+    test('POST /users/telegram-login → 404 для невідомого номера', async () => {
+      const res = await request(app)
+        .post('/api/telegram/users/telegram-login')
+        .set(phoneHeaders)
+        .send({ phone: '+380991234567' });
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('USER_NOT_FOUND');
+    });
+
+    test('POST /users/telegram-login → 200 з токеном для існуючого номера', async () => {
+      const db = getDb();
+      const now = new Date().toISOString();
+      const phoneUser = {
+        id: crypto.randomUUID(),
+        email: 'phone_380991234567@phone.local',
+        phone: '+380991234567',
+        role: 'client',
+      };
+      db.prepare(
+        'INSERT INTO users (id, email, phone, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+      ).run(phoneUser.id, phoneUser.email, phoneUser.phone, phoneUser.role, now, now);
+
+      const res = await request(app)
+        .post('/api/telegram/users/telegram-login')
+        .set(phoneHeaders)
+        .send({ phone: '0991234567' }); // нормалізується до +380991234567
+
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('success');
+      expect(res.body.token).toBeTruthy();
+      expect(res.body.user.id).toBe(phoneUser.id);
+    });
+  });
+
   describe('Client resources', () => {
     test('GET /reminders → 200 масив', async () => {
       const res = await request(app)

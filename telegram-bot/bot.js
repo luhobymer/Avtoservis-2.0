@@ -810,27 +810,20 @@ class AutoServiceAPI {
 
   static async loginUser(credentials) {
     const normalizedPhone = normalizePhone(credentials.phone);
-    
+
     // Логуємо нормалізований номер для відлагодження
     console.log(`[Bot] Нормалізований номер для входу: ${normalizedPhone}`);
-    
-    // Перевіряємо, чи номер відповідає українському формату
-    if (!/^\+380\d{9}$/.test(normalizedPhone)) {
-      console.log(`[Bot] Попередження: номер не відповідає формату +380XXXXXXXXX: ${normalizedPhone}`);
-    }
-    
-    const loginData = {
-      email: `${normalizedPhone.replace(/[^0-9]/g, '')}@telegram.local`,
-      password: `telegram${normalizedPhone.replace(/[^0-9]/g, '')}`,
-      phone: normalizedPhone
-    };
-    
+
+    // Вхід за номером телефону без пароля — Telegram верифікує контакт,
+    // ендпоінт доступний лише з SERVER_API_KEY
     try {
-      const response = await apiClient.post('/api/auth/login', loginData);
+      const response = await apiClient.post('/api/telegram/users/telegram-login', {
+        phone: normalizedPhone
+      });
       console.log(`[Bot] Успішний вхід користувача з номером: ${normalizedPhone}`);
       return response.data;
     } catch (error) {
-      console.error(`[Bot] Помилка входу користувача з номером ${normalizedPhone}:`, 
+      console.error(`[Bot] Помилка входу користувача з номером ${normalizedPhone}:`,
                    error.response?.data || error.message);
       throw error;
     }

@@ -22,6 +22,9 @@ const { checkAndSendMileageRequests } = require('../services/mileageRequestSched
 router.use(apiKeyMiddleware);
 
 router.post('/users/login', authController.login);
+// Вхід за номером телефону без пароля (Telegram верифікує контакт).
+// Доступний лише з apiKey — використовується ботом замість /auth/login.
+router.post('/users/telegram-login', authController.telegramLogin);
 router.post('/users/update', auth, userController.updateUserProfile);
 router.get('/me', auth, (req, res) => {
   res.json({
