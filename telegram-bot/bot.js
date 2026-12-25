@@ -345,6 +345,13 @@ bot.on('callback_query', async (callbackQuery) => {
 
     switch (data) {
       case 'back_to_main':
+        // Скасовуємо всі активні флои (нагадування, сервісна книга, додавання авто тощо)
+        userStates.delete(chatId);
+        pendingReminder.delete(chatId);
+        pendingServiceRecord.delete(chatId);
+        pendingMileageVin.delete(chatId);
+        pendingMileageValue.delete(chatId);
+        vehicleData.delete(chatId);
         const mainKeyboard = await getMainKeyboard(chatId);
         await bot.editMessageText('🏠 Головне меню', {
           chat_id: chatId,
@@ -723,8 +730,8 @@ const keyboards = {
     reply_markup: {
       keyboard: [
         ['📋 Мої записи', '🚗 Мої авто'],
-        ['➕ Новий запис', '➕ Додати авто'],
-        ['🔧 Послуги', '📞 Контакти'],
+        ['➕ Додати авто'],
+        ['📞 Контакти'],
         ['⚙️ Профіль']
       ],
       resize_keyboard: true
@@ -1023,7 +1030,7 @@ async function getMainKeyboard(chatId) {
         reply_markup: {
           keyboard: [
             ['📋 Мої записи'],
-            ['🔧 Послуги', '📞 Контакти'],
+            ['📞 Контакти'],
             ['⚙️ Профіль']
           ],
           resize_keyboard: true
@@ -1042,8 +1049,7 @@ async function getMainKeyboard(chatId) {
           ['📋 Мої записи', hasVehicles ? '🚗 Мої авто' : '➕ Додати авто'],
           ['📖 Сервісна книга', '🛣️ Оновити пробіг'],
           ['🔔 Нагадування', '📬 Сповіщення'],
-          ['➕ Новий запис'],
-          ['🔧 Послуги', '📞 Контакти'],
+          ['📞 Контакти'],
           ['⚙️ Профіль']
         ],
         resize_keyboard: true
@@ -1058,8 +1064,7 @@ async function getMainKeyboard(chatId) {
           ['📋 Мої записи', '➕ Додати авто'],
           ['📖 Сервісна книга', '🛣️ Оновити пробіг'],
           ['🔔 Нагадування', '📬 Сповіщення'],
-          ['➕ Новий запис'],
-          ['🔧 Послуги', '📞 Контакти'],
+          ['📞 Контакти'],
           ['⚙️ Профіль']
         ],
         resize_keyboard: true
@@ -1099,8 +1104,7 @@ class BotCommands {
 📖 <b>Сервісна книга</b> - Історія обслуговування авто
 🛣️ <b>Оновити пробіг</b> - Повідомити актуальний пробіг
 🔔 <b>Нагадування</b> - Переглянути та керувати нагадуваннями
-➕ <b>Новий запис</b> - Записатися на обслуговування
-🔧 <b>Послуги</b> - Переглянути доступні послуги
+📬 <b>Сповіщення</b> - Переглянути сповіщення
 📞 <b>Контакти</b> - Контактна інформація
 ⚙️ <b>Профіль</b> - Налаштування профілю
 
@@ -1298,8 +1302,8 @@ https://avtoservis.ua
       // Перевіряємо термін дії токена
       if (user.isTokenExpired()) {
         message += '⚠️ <b>Увага:</b> Термін дії вашого сеансу закінчився. Будь ласка, авторизуйтесь знову.\n';
-      } else {
-        const expiresIn = user.getTokenExpirationTime() - Date.now();
+      } else if (user.tokenExpires) {
+        const expiresIn = new Date(user.tokenExpires).getTime() - Date.now();
         const hoursLeft = Math.floor(expiresIn / (1000 * 60 * 60));
         const minutesLeft = Math.floor((expiresIn % (1000 * 60 * 60)) / (1000 * 60));
         
@@ -1307,7 +1311,7 @@ https://avtoservis.ua
       }
       
       // Додаємо інформацію про сповіщення
-      message += `🔔 <b>Сповіщення:</b> ${user.getNotificationsEnabled() ? 'Увімкнено' : 'Вимкнено'}\n`;
+      message += `🔔 <b>Сповіщення:</b> ${user.preferences?.notifications !== false ? 'Увімкнено' : 'Вимкнено'}\n`;
       
       // Додаємо кнопку для виходу з облікового запису
       await bot.sendMessage(chatId, message, {
