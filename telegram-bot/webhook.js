@@ -39,7 +39,10 @@ if (BOT_MODE === 'webhook') {
     console.error('❌ Bot не ініціалізовано. Перевірте TELEGRAM_BOT_TOKEN і конфігурацію.');
     process.exit(1);
   }
-  bot.setWebHook(`${WEBHOOK_URL}${webhookPath}`, { drop_pending_updates: true });
+  bot.setWebHook(`${WEBHOOK_URL}${webhookPath}`, {
+    drop_pending_updates: true,
+    secret_token: WEBHOOK_SECRET
+  });
 }
 
 // Ендпоінт для вебхуку
@@ -48,13 +51,28 @@ app.post(webhookPath, (req, res) => {
   if (BOT_MODE !== 'webhook' || !bot) {
     return res.sendStatus(404);
   }
-  bot.processUpdate(req.body);
+  // Перевірка секрету Telegram (якщо задано)
+  const secretHeader = process.env.WEBHOOK_SECRET_HEADER || WEBHOOK_SECRET;
+  const tokenHeader = req.headers['x-telegram-bot-api-secret-token'];
+  if (secretHeader && secretHeader !== 'change-me-secret' && tokenHeader !== secretHeader) {
+    return res.sendStatus(403);
+  }
+  try {
+    bot.processUpdate(req.body);
+  } catch (e) {
+    console.error('processUpdate failed:', e);
+  }
   res.sendStatus(200);
 });
 
 // Health check ендпоінт
+const startedAt = Date.now();
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    uptimeSec: Math.floor((Date.now() - startedAt) / 1000)
+  });
 });
 
 // Статус бота
@@ -74,6 +92,21 @@ app.get('/status', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
+});
+
+// Graceful shutdown
+process.on('SIGINT', () => {
+  console.log('Отримано SIGINT, зупинка бота...');
+  bot.stopPolling();
+  process.exit(0);
+});
+
+// Фатальні помилки не повинні вбивати процес мовчки — логуємо
+process.on('uncaughtException', (err) => {
+  console.error('UNCAUGHT EXCEPTION:', err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('UNHANDLED REJECTION:', reason);
 });
 
 // Запуск сервера
