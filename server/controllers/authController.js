@@ -110,6 +110,8 @@ const insertRefreshToken = async (userId, token, expiresAt) => {
     )
     .run(crypto.randomUUID(), userId, token, resolvedExpiry, new Date().toISOString());
 };
+// Експорт для telegramController (session restore)
+exports.insertRefreshToken = insertRefreshToken;
 
 /**
  * Контролер для входу користувача в систему

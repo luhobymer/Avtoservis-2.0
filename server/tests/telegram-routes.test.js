@@ -162,6 +162,42 @@ describe('Telegram Bot API (/api/telegram)', () => {
     });
   });
 
+  describe('Session restore', () => {
+    const sessionHeaders = { 'x-api-key': API_KEY };
+
+    test('POST /session без api key → 401', async () => {
+      const res = await request(app)
+        .post('/api/telegram/session')
+        .send({ chat_id: '555777' });
+      expect(res.status).toBe(401);
+    });
+
+    test('POST /session → 404 якщо chat_id не прив\'язаний', async () => {
+      const res = await request(app)
+        .post('/api/telegram/session')
+        .set(sessionHeaders)
+        .send({ chat_id: '999999' });
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe('USER_NOT_FOUND');
+    });
+
+    test('POST /session → 200 з токеном для прив\'язаного chat_id', async () => {
+      const db = getDb();
+      db.prepare('UPDATE users SET telegram_chat_id = ? WHERE id = ?')
+        .run('555777', user.id);
+
+      const res = await request(app)
+        .post('/api/telegram/session')
+        .set(sessionHeaders)
+        .send({ chat_id: '555777' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('success');
+      expect(res.body.token).toBeTruthy();
+      expect(res.body.user.id).toBe(user.id);
+    });
+  });
+
   describe('Client resources', () => {
     test('GET /reminders → 200 масив', async () => {
       const res = await request(app)

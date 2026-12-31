@@ -70,6 +70,8 @@ router.get('/services', telegramController.getAllServices);
 // Маршрути для роботи зі станціями обслуговування
 router.get('/stations', telegramController.getAllStations);
 
+// Відновлення сесії за chat_id після рестарту бота (users.json на ephemeral FS)
+router.post('/session', telegramController.getSessionByChat);
 // Прив'язка Telegram-чату до акаунта користувача
 router.post('/link', auth, telegramController.linkTelegram);
 router.delete('/link', auth, telegramController.unlinkTelegram);

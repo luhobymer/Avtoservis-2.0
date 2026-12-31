@@ -116,10 +116,48 @@ class UserManager {
     });
   }
 
-  async isUserLinked(telegramId) {
-    const user = await this.getUser(telegramId);
-    if (!user || !user.serverUserId || !user.token) {
+  // Відновлення сесії з сервера за telegram_chat_id.
+  // Потрібно після рестарту/редеплою, коли локальний users.json стертий
+  // (ephemeral FS на Render), але на сервері лишилась прив'язка chat_id → user.
+  async restoreSessionFromServer(telegramId) {
+    try {
+      const baseUrl = process.env.SERVER_API_URL || 'http://localhost:5001';
+      const headers = { 'Content-Type': 'application/json' };
+      if (process.env.SERVER_API_KEY) {
+        headers['x-api-key'] = process.env.SERVER_API_KEY;
+      }
+      const res = await axios.post(
+        `${baseUrl}/api/telegram/session`,
+        { chat_id: telegramId },
+        { headers, timeout: 15000 }
+      );
+      if (res.status === 200 && res.data?.status === 'success' && res.data?.token && res.data?.user) {
+        const u = res.data.user;
+        await this.linkUserToServer(telegramId, u.id, res.data.token, undefined, u.role || 'client');
+        logger.info('Сесію відновлено з сервера', { telegramId, userId: u.id });
+        return true;
+      }
       return false;
+    } catch (error) {
+      if (error.response?.status === 404 || error.response?.status === 403) {
+        return false;
+      }
+      logger.warn('Не вдалося відновити сесію з сервера:', {
+        error: error.message,
+        telegramId
+      });
+      return false;
+    }
+  }
+
+  async isUserLinked(telegramId) {
+    let user = await this.getUser(telegramId);
+    if (!user || !user.serverUserId || !user.token) {
+      // Можливо, локальні дані стерті — пробуємо відновити з сервера
+      const restored = await this.restoreSessionFromServer(telegramId);
+      if (!restored) return false;
+      user = await this.getUser(telegramId);
+      if (!user || !user.serverUserId || !user.token) return false;
     }
     
     // Перевіряємо термін дії токена
@@ -176,9 +214,17 @@ class UserManager {
   }
 
   async getServerCredentials(telegramId) {
-    const user = await this.getUser(telegramId);
+    let user = await this.getUser(telegramId);
     if (!user || !user.token) {
-      throw new Error('Користувач не авторизований');
+      // Можливо, локальні дані стерті — пробуємо відновити з сервера
+      const restored = await this.restoreSessionFromServer(telegramId);
+      if (!restored) {
+        throw new Error('Користувач не авторизований');
+      }
+      user = await this.getUser(telegramId);
+      if (!user || !user.token) {
+        throw new Error('Користувач не авторизований');
+      }
     }
 
     // Перевірка терміну дії токена

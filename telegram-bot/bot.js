@@ -1299,11 +1299,13 @@ https://avtoservis.ua
 
   static async handleProfile(msg) {
     const chatId = msg.chat.id;
+    // isUserLinked сам відновлює сесію з сервера, якщо users.json стертий
+    const linked = await userManager.isUserLinked(chatId);
     const user = await userManager.getUser(chatId);
     
     let message = '⚙️ <b>Налаштування профілю</b>\n\n';
     
-    if (user && user.isLinkedToServer()) {
+    if (linked && user) {
       // Користувач авторизований
       message += '✅ <b>Статус:</b> Авторизовано\n';
       
@@ -2579,7 +2581,9 @@ async function handleLogin(msg) {
 // Функція для обробки процесу додавання автомобіля
 async function handleAddVehicleFlow(chatId, text, state) {
   try {
-    const user = await userManager.getUser(chatId);
+    // isUserLinked сам відновлює сесію з сервера за потреби
+    const linked = await userManager.isUserLinked(chatId);
+    const user = linked ? await userManager.getUser(chatId) : null;
     if (!user || !user.isLinkedToServer()) {
       await bot.sendMessage(chatId, '❌ Для додавання автомобіля необхідно авторизуватися.', keyboards.auth);
       userStates.delete(chatId);
@@ -2856,7 +2860,8 @@ process.on('SIGINT', () => {
 // Функція для пошуку інформації про автомобіль за номерним знаком
 async function searchVehicleByLicensePlate(chatId, licensePlate, waitingMessageId = null) {
   try {
-    const user = await userManager.getUser(chatId);
+    const linked = await userManager.isUserLinked(chatId);
+    const user = linked ? await userManager.getUser(chatId) : null;
     if (!user || !user.isLinkedToServer()) {
       // Видаляємо повідомлення про очікування якщо воно є
       if (waitingMessageId) {

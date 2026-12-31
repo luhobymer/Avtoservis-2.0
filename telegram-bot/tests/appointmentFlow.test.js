@@ -3,6 +3,7 @@ const AppointmentFlow = require('../src/appointmentFlow');
 // Мокаємо userManager, щоб контролювати автентифікацію та токени
 jest.mock('../src/userManager', () => ({
   getUser: jest.fn(),
+  isUserLinked: jest.fn(),
 }));
 
 const userManager = require('../src/userManager');
@@ -65,7 +66,7 @@ describe('AppointmentFlow', () => {
   });
 
   test('показує вимогу авторизації, якщо користувач не звʼязаний', async () => {
-    userManager.getUser.mockResolvedValueOnce({ isLinkedToServer: () => false, isTokenExpired: () => true });
+    userManager.isUserLinked.mockResolvedValue(false);
 
     await flow.startFlow(chatId);
 
@@ -75,6 +76,7 @@ describe('AppointmentFlow', () => {
 
   test('щасливий шлях бронювання з попередньо вибраним VIN', async () => {
     // Користувач авторизований і токен дійсний
+    userManager.isUserLinked.mockResolvedValue(true);
     userManager.getUser.mockResolvedValue({
       isLinkedToServer: () => true,
       isTokenExpired: () => false,
@@ -127,6 +129,7 @@ describe('AppointmentFlow', () => {
   });
 
   test('handleError відправляє читабельне повідомлення та очищує стан', async () => {
+    userManager.isUserLinked.mockResolvedValue(true);
     userManager.getUser.mockResolvedValue({
       isLinkedToServer: () => true,
       isTokenExpired: () => false,

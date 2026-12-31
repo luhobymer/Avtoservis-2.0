@@ -10,7 +10,9 @@ class AppointmentFlow {
 
   async startFlow(chatId, preselectedVin = null) {
     try {
-      const user = await userManager.getUser(chatId);
+      // isUserLinked сам відновлює сесію з сервера, якщо users.json стертий
+      const linked = await userManager.isUserLinked(chatId);
+      const user = linked ? await userManager.getUser(chatId) : null;
       if (!user || !user.isLinkedToServer()) {
         await this.bot.sendMessage(chatId, 
           '⚠️ Для запису на сервіс необхідно авторизуватися.', 

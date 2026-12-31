@@ -51,6 +51,7 @@
 - [x] **2.8.** У `telegramController.js` додано `linkTelegram`/`unlinkTelegram`; решта — mount існуючих роутів (`serviceRecords`, `reminders`, `notifications`, `maintenance`) та `vehicleController.updateVehicle`.
 - [x] **2.9.** Авторизація: `/api/telegram/*` = apiKey + JWT `auth`; `POST /link` додатково вимагає `role=client`; бот блокує не-клієнтів при логіні (п.3.1). Всі дані scoped по `req.user`.
 - [x] **2.9a.** `POST /api/telegram/users/telegram-login` — вхід за номером телефону без пароля (Telegram верифікує контакт через `request_contact`); працює для акаунтів, створених і через веб. Тільки apiKey, без JWT. Бот `loginUser()` переведено на нього.
+- [x] **2.9b.** `POST /api/telegram/session` — відновлення сесії за `chat_id` (apiKey): сервер по `telegram_chat_id` повертає user + свіжий токен. Потрібно, бо `telegram-bot/data/users.json` на ephemeral FS Render стирається при кожному редеплої/рестарті → бот просив логін знову. `userManager.isUserLinked`/`getServerCredentials` тепер самі викликають restore.
 - [x] **2.10.** Тести: `server/tests/telegram-routes.test.js` — 15 тестів (apiKey 401/403, link/unlink, role=client 403, reminders/service-records/notifications 200, mileage update 200/400, telegram-login 401/404/200). Пройшли.
 
 ---
