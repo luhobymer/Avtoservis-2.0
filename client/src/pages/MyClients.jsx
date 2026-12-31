@@ -22,7 +22,10 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  TextField
+  TextField,
+  Checkbox,
+  Chip,
+  FormControlLabel
 } from '@mui/material';
 import {
   Person as PersonIcon,
@@ -130,6 +133,22 @@ const api = {
       status: 'accepted',
       temporaryPassword
     };
+  },
+  sendTelegramMessage: async (clientIds, message) => {
+    const token = localStorage.getItem('auth_token');
+    const res = await fetch(resolveUrl('/api/relationships/message'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ client_ids: clientIds, message })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.message || 'Failed to send message');
+    }
+    return data;
   }
 };
 
@@ -149,6 +168,12 @@ const MyClients = () => {
     lastName: '',
     phone: ''
   });
+
+  const [msgDialogOpen, setMsgDialogOpen] = useState(false);
+  const [msgText, setMsgText] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectAll, setSelectAll] = useState(false);
+  const [sendingMsg, setSendingMsg] = useState(false);
 
   const pickContactForClient = async () => {
     try {
@@ -258,6 +283,74 @@ const MyClients = () => {
     }
   };
 
+  const acceptedClients = clients.filter((c) => c.status === 'accepted');
+
+  const openMessageDialog = () => {
+    setSelectedIds([]);
+    setSelectAll(false);
+    setMsgText('');
+    setMsgDialogOpen(true);
+  };
+
+  const toggleClient = (id) => {
+    setSelectAll(false);
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAll = (checked) => {
+    setSelectAll(checked);
+    setSelectedIds(checked ? acceptedClients.map((c) => c.client_id || c.id) : []);
+  };
+
+  const handleSendMessage = async () => {
+    const message = String(msgText || '').trim();
+    if (!message) {
+      toast.error(t('validation.please_fill_all_fields', 'Заповніть усі поля'));
+      return;
+    }
+    if (selectAll) {
+      setSendingMsg(true);
+      try {
+        const result = await api.sendTelegramMessage('all', message);
+        toast.success(
+          t('clients.messageSent', 'Надіслано: {{sent}} з {{total}} (без Telegram: {{skipped}})', {
+            sent: result.sent,
+            total: result.total,
+            skipped: result.skipped
+          })
+        );
+        setMsgDialogOpen(false);
+      } catch (err) {
+        toast.error(err?.message || t('common.error', 'Помилка'));
+      } finally {
+        setSendingMsg(false);
+      }
+      return;
+    }
+    if (selectedIds.length === 0) {
+      toast.error(t('clients.selectClient', 'Оберіть клієнтів'));
+      return;
+    }
+    setSendingMsg(true);
+    try {
+      const result = await api.sendTelegramMessage(selectedIds, message);
+      toast.success(
+        t('clients.messageSent', 'Надіслано: {{sent}} з {{total}} (без Telegram: {{skipped}})', {
+          sent: result.sent,
+          total: result.total,
+          skipped: result.skipped
+        })
+      );
+      setMsgDialogOpen(false);
+    } catch (err) {
+      toast.error(err?.message || t('common.error', 'Помилка'));
+    } finally {
+      setSendingMsg(false);
+    }
+  };
+
   const filteredClients = clients.filter(client => {
     if (tabValue === 1) return client.status === 'pending';
     if (tabValue === 2) return client.status === 'accepted';
@@ -267,18 +360,27 @@ const MyClients = () => {
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="h5" gutterBottom>{t('clients.title', 'Мої Клієнти')}</Typography>
-          <Button
-            variant="contained"
-            onClick={() => {
-              setAddForm({ firstName: '', lastName: '', phone: '' });
-              setAddError('');
-              setAddDialogOpen(true);
-            }}
-          >
-            {t('clients.add', 'Додати клієнта')}
-          </Button>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button
+              variant="outlined"
+              onClick={openMessageDialog}
+              disabled={acceptedClients.length === 0}
+            >
+              {t('clients.sendTelegram', '📨 Повідомлення в Telegram')}
+            </Button>
+            <Button
+              variant="contained"
+              onClick={() => {
+                setAddForm({ firstName: '', lastName: '', phone: '' });
+                setAddError('');
+                setAddDialogOpen(true);
+              }}
+            >
+              {t('clients.add', 'Додати клієнта')}
+            </Button>
+          </Box>
         </Box>
         
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -410,6 +512,85 @@ const MyClients = () => {
           </Button>
           <Button onClick={handleCreateClient} disabled={addSaving} variant="contained">
             {addSaving ? <CircularProgress size={20} /> : t('common.save', 'Зберегти')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={msgDialogOpen} onClose={() => !sendingMsg && setMsgDialogOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>{t('clients.sendTelegram', '📨 Повідомлення в Telegram')}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            {t('clients.telegramHint', 'Отримають лише клієнти з привʼязаним ботом. Також повідомлення збережеться у їхніх сповіщеннях.')}
+          </Typography>
+
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={selectAll}
+                onChange={(e) => handleSelectAll(e.target.checked)}
+              />
+            }
+            label={t('clients.allClients', 'Усі активні клієнти')}
+          />
+
+          <Box sx={{ maxHeight: 220, overflow: 'auto', mb: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+            {acceptedClients.length === 0 ? (
+              <Typography sx={{ p: 2 }} color="text.secondary">
+                {t('clients.empty', 'Список порожній')}
+              </Typography>
+            ) : (
+              acceptedClients.map((client) => {
+                const id = client.client_id || client.id;
+                return (
+                  <Box
+                    key={id}
+                    sx={{ display: 'flex', alignItems: 'center', px: 1 }}
+                  >
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={selectAll || selectedIds.includes(id)}
+                          disabled={selectAll}
+                          onChange={() => toggleClient(id)}
+                        />
+                      }
+                      label={
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Typography variant="body2">{client.name || client.email}</Typography>
+                          {client.telegram_linked && (
+                            <Chip size="small" label="Telegram" color="primary" variant="outlined" />
+                          )}
+                        </Box>
+                      }
+                    />
+                  </Box>
+                );
+              })
+            )}
+          </Box>
+
+          <TextField
+            label={t('clients.messageText', 'Текст повідомлення')}
+            fullWidth
+            multiline
+            minRows={3}
+            maxRows={8}
+            value={msgText}
+            onChange={(e) => setMsgText(e.target.value)}
+            inputProps={{ maxLength: 4000 }}
+            helperText={`${msgText.length}/4000`}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setMsgDialogOpen(false)} disabled={sendingMsg}>
+            {t('common.cancel', 'Скасувати')}
+          </Button>
+          <Button
+            onClick={handleSendMessage}
+            disabled={sendingMsg || (!selectAll && selectedIds.length === 0) || !msgText.trim()}
+            variant="contained"
+          >
+            {sendingMsg ? <CircularProgress size={20} /> : t('clients.send', 'Надіслати')}
           </Button>
         </DialogActions>
       </Dialog>

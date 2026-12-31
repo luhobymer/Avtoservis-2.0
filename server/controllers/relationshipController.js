@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { getDb, getExistingColumn } = require('../db/d1');
+const telegramService = require('../services/telegramService');
 
 // Запросити механіка (клієнт -> майстер)
 exports.inviteMechanic = async (req, res) => {
@@ -87,7 +88,7 @@ exports.getMechanicClients = async (req, res) => {
     const rows = await db
       .prepare(
         `
-      SELECT cm.*, u.name, u.email, u.phone, u.city, u.avatar_url
+      SELECT cm.*, u.name, u.email, u.phone, u.city, u.avatar_url, u.telegram_chat_id
       FROM client_mechanics cm
       JOIN users u ON u.id = cm.client_id
       WHERE cm.mechanic_id = ?
@@ -95,7 +96,11 @@ exports.getMechanicClients = async (req, res) => {
       )
       .all(mechanic_id);
 
-    res.json(rows || []);
+    const list = (rows || []).map(({ telegram_chat_id, ...rest }) => ({
+      ...rest,
+      telegram_linked: Boolean(telegram_chat_id),
+    }));
+    res.json(list);
   } catch (err) {
     console.error('Get mechanic clients error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -260,6 +265,106 @@ exports.addClientForMechanic = async (req, res) => {
     res.status(201).json({ message: 'Client connected' });
   } catch (err) {
     console.error('Add client error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Механік надсилає повідомлення клієнтам у Telegram-бот
+// body: { message: string, client_ids: string[] | 'all' }
+// Якщо client_ids === 'all' або відсутній — усі accepted-клієнти механіка.
+exports.sendMessageToClients = async (req, res) => {
+  try {
+    const mechanic_id = req.user.id;
+    const role = String(req.user?.role || '').toLowerCase();
+    if (!['master', 'mechanic', 'admin', 'master_admin'].includes(role)) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+
+    const message = String(req.body?.message || '').trim();
+    if (!message) {
+      return res.status(400).json({ message: 'Message is required' });
+    }
+    if (message.length > 4000) {
+      return res.status(400).json({ message: 'Message too long (max 4000 chars)' });
+    }
+
+    const clientIds = req.body?.client_ids;
+    const db = await getDb();
+
+    let targetIds = [];
+    if (clientIds === 'all' || clientIds === undefined || clientIds === null) {
+      const rows = await db
+        .prepare(
+          "SELECT client_id FROM client_mechanics WHERE mechanic_id = ? AND status = 'accepted'"
+        )
+        .all(mechanic_id);
+      targetIds = (rows || []).map((r) => r.client_id);
+    } else if (Array.isArray(clientIds)) {
+      // Тільки клієнти, пов'язані з цим механіком
+      const placeholders = clientIds.map(() => '?').join(',');
+      const rows = await db
+        .prepare(
+          `SELECT client_id FROM client_mechanics
+           WHERE mechanic_id = ? AND status = 'accepted' AND client_id IN (${placeholders})`
+        )
+        .all(mechanic_id, ...clientIds);
+      targetIds = (rows || []).map((r) => r.client_id);
+    } else {
+      return res.status(400).json({ message: 'Invalid client_ids' });
+    }
+
+    if (targetIds.length === 0) {
+      return res.json({ sent: 0, skipped: 0, failed: 0, message: 'No clients' });
+    }
+
+    const readCol = await getExistingColumn('notifications', ['is_read', 'read']);
+    const nowIso = new Date().toISOString();
+    const tgText =
+      `<b>Avtoservis — повідомлення від механіка</b>\n\n` +
+      telegramService.escapeHtml(message);
+
+    let sent = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (const clientId of targetIds) {
+      try {
+        // Сповіщення в застосунок (відображається у "Сповіщення" бота теж)
+        try {
+          await db
+            .prepare(
+              `INSERT INTO notifications (id, user_id, title, message, type, status, scheduled_for, data, ${readCol}, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+            .run(
+              crypto.randomUUID(),
+              clientId,
+              'Повідомлення від механіка',
+              message.slice(0, 500),
+              'mechanic_message',
+              'info',
+              null,
+              JSON.stringify({ mechanic_id }),
+              0,
+              nowIso
+            );
+        } catch (notifErr) {
+          console.error('Failed to create mechanic message notification:', notifErr);
+        }
+
+        const tgResult = await telegramService.sendToUser(clientId, tgText);
+        if (tgResult.ok) sent += 1;
+        else if (tgResult.reason === 'not_linked' || tgResult.reason === 'not_configured') skipped += 1;
+        else failed += 1;
+      } catch (err) {
+        failed += 1;
+        console.error('Mechanic message send error:', err);
+      }
+    }
+
+    res.json({ sent, skipped, failed, total: targetIds.length });
+  } catch (err) {
+    console.error('Send message to clients error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 };

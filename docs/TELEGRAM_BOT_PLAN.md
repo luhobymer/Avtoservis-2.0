@@ -53,6 +53,7 @@
 - [x] **2.9a.** `POST /api/telegram/users/telegram-login` — вхід за номером телефону без пароля (Telegram верифікує контакт через `request_contact`); працює для акаунтів, створених і через веб. Тільки apiKey, без JWT. Бот `loginUser()` переведено на нього.
 - [x] **2.9b.** `POST /api/telegram/session` — відновлення сесії за `chat_id` (apiKey): сервер по `telegram_chat_id` повертає user + свіжий токен. Потрібно, бо `telegram-bot/data/users.json` на ephemeral FS Render стирається при кожному редеплої/рестарті → бот просив логін знову. `userManager.isUserLinked`/`getServerCredentials` тепер самі викликають restore.
 - [x] **2.10.** Тести: `server/tests/telegram-routes.test.js` — 15 тестів (apiKey 401/403, link/unlink, role=client 403, reminders/service-records/notifications 200, mileage update 200/400, telegram-login 401/404/200). Пройшли.
+- [x] **2.11.** Повідомлення від механіка клієнтам у Telegram: `POST /api/relationships/message` (JWT, role master/mechanic/admin) — `{message, client_ids: [] | 'all'}`; цілі = accepted-клієнти з `client_mechanics`, лише пов'язані з цим механіком. Для кожного: запис у `notifications` (type `mechanic_message`) + `telegramService.sendToUser` (HTML escape). Відповідь `{sent, skipped, failed, total}`. `GET /clients` тепер повертає `telegram_linked` замість `telegram_chat_id`. UI: кнопка «📨 Повідомлення в Telegram» на сторінці «Мої клієнти» — чекбокси/«усі» + textarea (макс 4000).
 
 ---
 

@@ -18,6 +18,9 @@ router.get('/clients', relationshipController.getMechanicClients);
 // Додати клієнта майстру (створити accepted звʼязок)
 router.post('/clients', relationshipController.addClientForMechanic);
 
+// Надіслати повідомлення клієнтам у Telegram-бот
+router.post('/message', relationshipController.sendMessageToClients);
+
 // Оновити статус (прийняти/відхилити)
 router.put('/:id', relationshipController.updateStatus);
 
