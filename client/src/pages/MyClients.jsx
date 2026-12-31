@@ -304,45 +304,43 @@ const MyClients = () => {
     setSelectedIds(checked ? acceptedClients.map((c) => c.client_id || c.id) : []);
   };
 
+  const showSendResult = (result) => {
+    if (result.telegram_configured === false) {
+      toast.warning(
+        t('clients.tgNotConfigured', 'Telegram не налаштовано на сервері (TELEGRAM_BOT_TOKEN). Повідомлення збережено у сповіщеннях.')
+      );
+      return;
+    }
+    const notLinked = result.reasons?.not_linked || 0;
+    if (result.sent === 0 && notLinked > 0) {
+      toast.warning(
+        t('clients.noneLinked', 'Жоден клієнт не привʼязав Telegram-бота. Повідомлення збережено у сповіщеннях.')
+      );
+      return;
+    }
+    toast.success(
+      t('clients.messageSent', 'Надіслано: {{sent}} з {{total}} (без Telegram: {{skipped}})', {
+        sent: result.sent,
+        total: result.total,
+        skipped: result.skipped
+      })
+    );
+  };
+
   const handleSendMessage = async () => {
     const message = String(msgText || '').trim();
     if (!message) {
       toast.error(t('validation.please_fill_all_fields', 'Заповніть усі поля'));
       return;
     }
-    if (selectAll) {
-      setSendingMsg(true);
-      try {
-        const result = await api.sendTelegramMessage('all', message);
-        toast.success(
-          t('clients.messageSent', 'Надіслано: {{sent}} з {{total}} (без Telegram: {{skipped}})', {
-            sent: result.sent,
-            total: result.total,
-            skipped: result.skipped
-          })
-        );
-        setMsgDialogOpen(false);
-      } catch (err) {
-        toast.error(err?.message || t('common.error', 'Помилка'));
-      } finally {
-        setSendingMsg(false);
-      }
-      return;
-    }
-    if (selectedIds.length === 0) {
+    if (!selectAll && selectedIds.length === 0) {
       toast.error(t('clients.selectClient', 'Оберіть клієнтів'));
       return;
     }
     setSendingMsg(true);
     try {
-      const result = await api.sendTelegramMessage(selectedIds, message);
-      toast.success(
-        t('clients.messageSent', 'Надіслано: {{sent}} з {{total}} (без Telegram: {{skipped}})', {
-          sent: result.sent,
-          total: result.total,
-          skipped: result.skipped
-        })
-      );
+      const result = await api.sendTelegramMessage(selectAll ? 'all' : selectedIds, message);
+      showSendResult(result);
       setMsgDialogOpen(false);
     } catch (err) {
       toast.error(err?.message || t('common.error', 'Помилка'));

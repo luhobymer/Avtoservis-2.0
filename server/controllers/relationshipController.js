@@ -358,11 +358,14 @@ exports.sendMessageToClients = async (req, res) => {
       }
 
       const tgResult = await telegramService.sendToUser(clientId, tgText);
-      if (tgResult.ok) return 'sent';
-      if (tgResult.reason === 'not_linked' || tgResult.reason === 'not_configured') return 'skipped';
-      return 'failed';
+      if (tgResult.ok) return { status: 'sent' };
+      if (tgResult.reason === 'not_linked' || tgResult.reason === 'not_configured') {
+        return { status: 'skipped', reason: tgResult.reason };
+      }
+      return { status: 'failed', reason: tgResult.reason || 'error' };
     };
 
+    const reasons = {};
     // Паралельно пачками по 10, щоб не впиратись у rate-limit Bot API
     for (let i = 0; i < targetIds.length; i += 10) {
       const chunk = targetIds.slice(i, i + 10);
@@ -370,15 +373,24 @@ exports.sendMessageToClients = async (req, res) => {
       for (const r of results) {
         if (r.status !== 'fulfilled') {
           failed += 1;
+          reasons.error = (reasons.error || 0) + 1;
           continue;
         }
-        if (r.value === 'sent') sent += 1;
-        else if (r.value === 'skipped') skipped += 1;
+        if (r.value.status === 'sent') sent += 1;
+        else if (r.value.status === 'skipped') skipped += 1;
         else failed += 1;
+        if (r.value.reason) reasons[r.value.reason] = (reasons[r.value.reason] || 0) + 1;
       }
     }
 
-    res.json({ sent, skipped, failed, total: targetIds.length });
+    res.json({
+      sent,
+      skipped,
+      failed,
+      total: targetIds.length,
+      reasons,
+      telegram_configured: telegramService.isConfigured(),
+    });
   } catch (err) {
     console.error('Send message to clients error:', err);
     res.status(500).json({ message: 'Server error' });
