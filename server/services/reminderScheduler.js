@@ -121,7 +121,35 @@ const checkAndSendReminders = async () => {
       )
       .all(tomorrow.toISOString(), new Date().toISOString());
 
-    const reminders = reminderRows.map(mapReminderRow);
+    // Нагадування за пробігом: due_mileage задано і поточний пробіг авто
+    // вже досяг або перевищив поріг
+    const mileageReminderRows = await db
+      .prepare(
+        `SELECT r.*,
+          u.id AS user_id_ref,
+          u.email AS user_email,
+          u.phone AS user_phone,
+          v.make AS vehicle_make,
+          v.model AS vehicle_model,
+          v.year AS vehicle_year,
+          v.license_plate AS vehicle_license_plate
+        FROM reminders r
+        LEFT JOIN users u ON u.id = r.user_id
+        LEFT JOIN vehicles v ON v.vin = r.vehicle_vin
+        WHERE r.is_completed = 0
+          AND r.due_mileage IS NOT NULL
+          AND v.mileage IS NOT NULL
+          AND CAST(v.mileage AS INTEGER) >= CAST(r.due_mileage AS INTEGER)${notificationSentFilter}`
+      )
+      .all();
+
+    const seenIds = new Set(reminderRows.map((r) => r.id));
+    const allRows = [
+      ...reminderRows,
+      ...mileageReminderRows.filter((r) => !seenIds.has(r.id)),
+    ];
+
+    const reminders = allRows.map(mapReminderRow);
 
     report.due = reminders.length;
 
