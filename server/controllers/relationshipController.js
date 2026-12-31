@@ -291,6 +291,11 @@ exports.sendMessageToClients = async (req, res) => {
     const clientIds = req.body?.client_ids;
     const db = await getDb();
 
+    const mechanic = await db
+      .prepare('SELECT name FROM users WHERE id = ?')
+      .get(mechanic_id);
+    const mechanicName = mechanic?.name || 'Механік';
+
     let targetIds = [];
     if (clientIds === 'all' || clientIds === undefined || clientIds === null) {
       const rows = await db
@@ -320,45 +325,56 @@ exports.sendMessageToClients = async (req, res) => {
     const readCol = await getExistingColumn('notifications', ['is_read', 'read']);
     const nowIso = new Date().toISOString();
     const tgText =
-      `<b>Avtoservis — повідомлення від механіка</b>\n\n` +
+      `<b>Avtoservis — повідомлення від механіка</b>\n` +
+      `<i>${telegramService.escapeHtml(mechanicName)}</i>\n\n` +
       telegramService.escapeHtml(message);
 
     let sent = 0;
     let skipped = 0;
     let failed = 0;
 
-    for (const clientId of targetIds) {
+    const deliverToClient = async (clientId) => {
+      // Сповіщення в застосунок (відображається у "Сповіщення" бота теж)
       try {
-        // Сповіщення в застосунок (відображається у "Сповіщення" бота теж)
-        try {
-          await db
-            .prepare(
-              `INSERT INTO notifications (id, user_id, title, message, type, status, scheduled_for, data, ${readCol}, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-            )
-            .run(
-              crypto.randomUUID(),
-              clientId,
-              'Повідомлення від механіка',
-              message.slice(0, 500),
-              'mechanic_message',
-              'info',
-              null,
-              JSON.stringify({ mechanic_id }),
-              0,
-              nowIso
-            );
-        } catch (notifErr) {
-          console.error('Failed to create mechanic message notification:', notifErr);
-        }
+        await db
+          .prepare(
+            `INSERT INTO notifications (id, user_id, title, message, type, status, scheduled_for, data, ${readCol}, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .run(
+            crypto.randomUUID(),
+            clientId,
+            'Повідомлення від механіка',
+            message.slice(0, 500),
+            'mechanic_message',
+            'info',
+            null,
+            JSON.stringify({ mechanic_id }),
+            0,
+            nowIso
+          );
+      } catch (notifErr) {
+        console.error('Failed to create mechanic message notification:', notifErr);
+      }
 
-        const tgResult = await telegramService.sendToUser(clientId, tgText);
-        if (tgResult.ok) sent += 1;
-        else if (tgResult.reason === 'not_linked' || tgResult.reason === 'not_configured') skipped += 1;
+      const tgResult = await telegramService.sendToUser(clientId, tgText);
+      if (tgResult.ok) return 'sent';
+      if (tgResult.reason === 'not_linked' || tgResult.reason === 'not_configured') return 'skipped';
+      return 'failed';
+    };
+
+    // Паралельно пачками по 10, щоб не впиратись у rate-limit Bot API
+    for (let i = 0; i < targetIds.length; i += 10) {
+      const chunk = targetIds.slice(i, i + 10);
+      const results = await Promise.allSettled(chunk.map(deliverToClient));
+      for (const r of results) {
+        if (r.status !== 'fulfilled') {
+          failed += 1;
+          continue;
+        }
+        if (r.value === 'sent') sent += 1;
+        else if (r.value === 'skipped') skipped += 1;
         else failed += 1;
-      } catch (err) {
-        failed += 1;
-        console.error('Mechanic message send error:', err);
       }
     }
 
