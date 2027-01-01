@@ -2278,6 +2278,21 @@ bot.on('contact', async (msg) => {
   try {
     const chatId = msg.chat.id;
     const phone = normalizePhone(msg.contact.phone_number);
+
+    // Сервер приймає лише українські номери — перевіряємо до виклику API,
+    // щоб користувач не бачив сирого "Невірний формат телефону" з бекенду
+    if (!/^\+380\d{9}$/.test(phone)) {
+      console.log(`[Bot] Відхилено контакт із неподдержуваним номером: ${phone}`);
+      await bot.sendMessage(
+        chatId,
+        '❌ Бот працює лише з українськими номерами телефонів у форматі +380XXXXXXXXX.\n\n' +
+        'Перевірте, що в Telegram вказано коректний український номер, і спробуйте ще раз.',
+        keyboards.auth
+      );
+      userStates.delete(chatId);
+      return;
+    }
+
     const state = userStates.get(chatId) || 'login';
     if (state === 'register') {
       // Бот лише для клієнтів — роль завжди client, без вибору
