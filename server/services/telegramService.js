@@ -115,12 +115,22 @@ const getUserChatId = async (userId) => {
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 const sendToUser = async (userId, text, options = {}) => {
-  if (!isConfigured()) return { ok: false, reason: 'not_configured' };
+  if (!isConfigured()) {
+    logger.warn('[Telegram] TELEGRAM_BOT_TOKEN не задано — повідомлення не доставляються');
+    return { ok: false, reason: 'not_configured' };
+  }
 
   try {
     const chatId = await getUserChatId(userId);
-    if (!chatId) return { ok: false, reason: 'not_linked' };
-    return await sendMessage(chatId, text, options);
+    if (!chatId) {
+      logger.info('[Telegram] У користувача немає telegram_chat_id — пропуск', { userId });
+      return { ok: false, reason: 'not_linked' };
+    }
+    const result = await sendMessage(chatId, text, options);
+    if (!result.ok) {
+      logger.warn('[Telegram] Не вдалося доставити повідомлення', { userId, chatId, description: result.description, status: result.status });
+    }
+    return result;
   } catch (error) {
     logger.error('[Telegram] sendToUser failed', { userId, error: error?.message });
     return { ok: false, reason: 'error', error: error?.message };
