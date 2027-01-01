@@ -12,7 +12,7 @@
 - Авторизація в боті — по номеру телефону (request_contact), токен зберігається в `telegram-bot/data/users.json` (`src/userManager.js`).
 - Серверні ресурси, які треба підключити: `vehicles` (PUT `/:vin` з полем `mileage`), `service-records` (сервісна книга), `reminders`, `maintenance`, `notifications`, `appointments`.
 - Планувальник нагадувань `server/services/reminderScheduler.js` — зараз шле тільки web-push/push, Telegram-каналу немає.
-- У схемі БД немає `telegram_chat_id` у `users` — зв'язок «користувач ↔ Telegram» існує лише локально в `users.json` бота.
+- У схемі БД є `telegram_chat_id`/`telegram_linked_at` у `users` (п.2.1); серверний `telegramService` шле повідомлення від імені бота (нагороди, статуси, запити пробігу, повідомлення механіка).
 
 ---
 
@@ -20,13 +20,13 @@
 
 > Деплой вже існує: у `render.yaml` два сервіси — `avtoservis-server` (Express API) і `avtoservis-telegram-bot` (webhook-режим, `npm run start:webhook`, autoDeploy). Бот на Render — «Avtoservis-2.0-bot».
 
-- [ ] **1.1.** Створено нового бота в [@BotFather](https://t.me/BotFather) (окремий від наявного, тільки для клієнтів), отримано токен.
-- [ ] **1.2.** Токен збережено локально в `telegram-bot/.env` як `TELEGRAM_BOT_TOKEN` (файл `.env` у `.gitignore`; токен **не** комітити). Якщо токен, надісланий у чат, міг десь засвітитись — згенерувати новий через `/revoke` у BotFather.
-- [ ] **1.3.** В Render Dashboard → сервіс `avtoservis-telegram-bot` оновлено env: `TELEGRAM_BOT_TOKEN` (новий), `SERVER_API_URL`, `SERVER_API_KEY`, `WEBHOOK_URL`, `WEBHOOK_SECRET`. Після деплою `webhook.js` сам виконає `setWebhook` — перевірити `getWebhookInfo`.
-- [ ] **1.4.** У `render.yaml` для сервісу `avtoservis-server` додано env-змінні: `TELEGRAM_BOT_TOKEN` (sync:false — для `telegramService`), `SCHEDULER_ENABLED=true` (інакше `reminderScheduler` не стартує — див. `server/index.js`).
-- [ ] **1.5.** В `.env.example` оновлено коментарі під клієнтського бота.
-- [ ] **1.6.** Локально для dev: `BOT_MODE=polling`, `npm run dev:polling`; `npm install` в `telegram-bot/` актуальний, Node 20.x.
-- [ ] **1.7.** Перевірити, що секрети не дублюються/не розходяться між Render env і локальним `.env` (документувати в `docs/DEPLOY_RENDER_PLAN.md`).
+- [x] **1.1.** Бот створено в @BotFather (`@Sanya_sto_bot`), токен отримано.
+- [x] **1.2.** Токен у `telegram-bot/.env` (`TELEGRAM_BOT_TOKEN`, `.env` у `.gitignore`).
+- [x] **1.3.** Render env сервісу `avtoservis-telegram-bot` налаштовано; `webhook.js` виконує `setWebhook` — webhook активний, `pending_update_count: 0`, секрет `X-Telegram-Bot-Api-Secret-Token` перевіряється.
+- [x] **1.4.** `render.yaml`: `TELEGRAM_BOT_TOKEN` і `SCHEDULER_ENABLED=true` додано до `avtoservis-server`. **Важливо:** `sync:false` — значення прописуються вручну в Render Dashboard для **кожного** сервісу окремо; токен має бути **однаковий** в обох (інакше сервер отримує `401 Unauthorized` від Bot API — вже траплялось).
+- [x] **1.5.** `.env.example` оновлено.
+- [x] **1.6.** Локальний dev: `BOT_MODE=polling`, `npm run dev:polling`; Node 20.x.
+- [x] **1.7.** Секрети: `SERVER_API_KEY`, `WEBHOOK_SECRET` — в env Render; у git не потрапляють.
 
 ---
 
@@ -53,7 +53,7 @@
 - [x] **2.9a.** `POST /api/telegram/users/telegram-login` — вхід за номером телефону без пароля (Telegram верифікує контакт через `request_contact`); працює для акаунтів, створених і через веб. Тільки apiKey, без JWT. Бот `loginUser()` переведено на нього.
 - [x] **2.9b.** `POST /api/telegram/session` — відновлення сесії за `chat_id` (apiKey): сервер по `telegram_chat_id` повертає user + свіжий токен. Потрібно, бо `telegram-bot/data/users.json` на ephemeral FS Render стирається при кожному редеплої/рестарті → бот просив логін знову. `userManager.isUserLinked`/`getServerCredentials` тепер самі викликають restore.
 - [x] **2.10.** Тести: `server/tests/telegram-routes.test.js` — 15 тестів (apiKey 401/403, link/unlink, role=client 403, reminders/service-records/notifications 200, mileage update 200/400, telegram-login 401/404/200). Пройшли.
-- [x] **2.11.** Повідомлення від механіка клієнтам у Telegram: `POST /api/relationships/message` (JWT, role master/mechanic/admin) — `{message, client_ids: [] | 'all'}`; цілі = accepted-клієнти з `client_mechanics`, лише пов'язані з цим механіком. Для кожного: запис у `notifications` (type `mechanic_message`) + `telegramService.sendToUser` (HTML escape). Відповідь `{sent, skipped, failed, total}`. `GET /clients` тепер повертає `telegram_linked` замість `telegram_chat_id`. UI: кнопка «📨 Повідомлення в Telegram» на сторінці «Мої клієнти» — чекбокси/«усі» + textarea (макс 4000).
+- [x] **2.11.** Повідомлення від механіка клієнтам у Telegram: `POST /api/relationships/message` (JWT, role master/mechanic/admin) — `{message, client_ids: [] | 'all'}`; цілі = accepted-клієнти з `client_mechanics`, лише пов'язані з цим механіком. Для кожного: запис у `notifications` (type `mechanic_message`) + `telegramService.sendToUser` (HTML escape, ім'я механіка у заголовку). Доставка паралельно пачками по 10. Відповідь `{sent, skipped, failed, total, reasons, telegram_configured}` — `reasons` показує `not_linked`/`not_configured`/помилки Bot API; `sendToUser` логує пропуски в `[Telegram]` (видно в Render Logs `avtoservis-server`). `GET /clients` повертає `telegram_linked` замість `telegram_chat_id`. UI: «📨 Повідомлення в Telegram» на «Мої клієнти» — чекбокси/«усі» + textarea (4000), toast з причиною невдачі.
 
 ---
 
@@ -102,6 +102,9 @@
   - `appointmentFlow.handleMessage()` ніколи не викликався → флоу «Запис на ТО» стартував, але відповіді ігнорувались; додано виклик у message-handler + глобальне «❌ Скасувати»/«⬅️ Назад» на першому кроці.
   - `getMechanicsByStation` ходив на `/api/mechanics` без JWT → 401; тепер передає `Authorization`.
   - `handleProfile` викликав неіснуючі `getTokenExpirationTime()`/`getNotificationsEnabled()` → TypeError; виправлено на `tokenExpires`/`preferences.notifications`.
+  - `users.json` бота на ephemeral FS Render стирався при редеплої → постійні повторні логіни; додано `POST /api/telegram/session` (restore за `chat_id`) — див. 2.9b.
+  - Free-інстанс Render засинав → webhook-оновлення губились; додано `uncaughtException`/`unhandledRejection` handlers, перевірку `secret_token`, `/health` з `uptimeSec` (webhook.js).
+  - Контакт із не-українським/битим номером телефону падав із серверним «Невірний формат телефону» — бот тепер валідує `+380\d{9}` до API-виклику і логіює відхилений номер.
 - [ ] **4.5.4.** Локалізація uk/ru/en для нових повідомлень.
 - [ ] **4.5.5.** Обробка `chat not found`/`blocked` — на сервері реалізовано (auto-clear `telegram_chat_id`); у боті — не потрібно.
 - [ ] **4.5.6.** Rate limiting на callback/повідомлення — перевірити покриття.
@@ -114,7 +117,7 @@
 - [ ] **5.2.** `/api/telegram/*` — apiKey middleware + JWT `auth`; user_id завжди з `req.user`, не з body (перевірити всі нові ендпоінти).
 - [ ] **5.3.** Валідація всіх вхідних даних (express-validator на сервері, `Validator` у боті).
 - [ ] **5.4.** HTML-escape динамічних даних у `sendMessage` (`parse_mode: HTML`) — захист від XSS/підробки розмітки.
-- [ ] **5.5.** Webhook-режим: перевірка `X-Telegram-Bot-Api-Secret-Token` (`WEBHOOK_SECRET`), helmet, rate limit.
+- [x] **5.5.** Webhook-режим: `webhook.js` реєструє `setWebhook` із `secret_token` і перевіряє `X-Telegram-Bot-Api-Secret-Token` на кожен POST; helmet/rate-limit — базово.
 - [ ] **5.6.** Прив'язка `chat_id` — тільки після підтвердженої авторизації користувача (nonce/код або auth у боті), щоб уникнути прив'язки чужого чату.
 
 ---
@@ -131,13 +134,13 @@
 
 ## 7. Деплой і запуск
 
-- [ ] **7.1.** Production env на Render (сервіс `avtoservis-telegram-bot`): `TELEGRAM_BOT_TOKEN`, `SERVER_API_URL` (вказує на `avtoservis-server.onrender.com`), `SERVER_API_KEY`, `WEBHOOK_URL`, `WEBHOOK_SECRET`, `BOT_MODE=webhook`.
-- [ ] **7.2.** Production env на Render (сервіс `avtoservis-server`): `TELEGRAM_BOT_TOKEN`, `SCHEDULER_ENABLED=true`, `SERVER_API_KEY` — у `render.yaml` як `sync:false`.
-- [ ] **7.3.** Після деплою перевірити `getWebhookInfo` (url + last_error_message) і `https://<bot-service>/health`, `/status`.
-- [ ] **7.4.** Перевірити, що `reminderScheduler` і mileage-cron працюють на проді (логи `Планувальник нагадувань запущено`).
+- [x] **7.1.** Production env `avtoservis-telegram-bot`: `TELEGRAM_BOT_TOKEN`, `SERVER_API_URL`, `SERVER_API_KEY`, `WEBHOOK_URL`, `WEBHOOK_SECRET`, `BOT_MODE=webhook` — налаштовано, webhook активний.
+- [x] **7.2.** Production env `avtoservis-server`: `TELEGRAM_BOT_TOKEN` (однаковий з ботом!), `SCHEDULER_ENABLED=true`, `SERVER_API_KEY` — у `render.yaml` як `sync:false`, прописано вручну.
+- [x] **7.3.** `getWebhookInfo` перевірено (pending=0, без last_error), `/health`, `/status` відповідають.
+- [x] **7.4.** Schedulers працюють: `reminderScheduler` (30 хв + 9:00, дати+пробіг), `mileageRequestScheduler` (1-го числа 10:00, `POST /api/telegram/mileage-requests/run` для ручного запуску).
 - [ ] **7.5.** Оновити `telegram-bot/README.md` та `docs/` (інструкція користувача).
-- [ ] **7.6.** Моніторинг: алерти на помилки в логах Render, метрика «повідомлення не доставлено» (chat not found).
-- [ ] **7.7.** Keep-alive для free-плану Render: сервіси засинають після ~15 хв без вхідного трафіку → cold start ~50 с, webhook-оновлення Telegram у цей час губляться (бот «не реагує»). Рішення: UptimeRobot/cron-job.org пінг `GET /health` кожні 5 хв для **обох** сервісів (`avtoservis-2-0-bot.onrender.com` і `avtoservis-server`). Альтернатива — перехід на платний план.
+- [ ] **7.6.** Моніторинг: алерти на помилки в логах Render, метрика «повідомлення не доставлено» (chat not found). Примітка: пропуски доставки тепер логуються в `[Telegram]` на `avtoservis-server`.
+- [x] **7.7.** Keep-alive: cron-job.org пінг `GET https://avtoservis-2-0-bot.onrender.com/health` (і сервер) налаштовано і працює. **Увага:** URL має бути `https://`, не `http://` — Render відповідає 301 і cron-job рахує це помилкою.
 
 ---
 
