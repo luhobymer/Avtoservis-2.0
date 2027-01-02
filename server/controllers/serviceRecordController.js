@@ -677,9 +677,15 @@ exports.deleteServiceRecord = async (req, res) => {
   }
 };
 
+const DEJAVU_FONT = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
+const DEJAVU_FONT_BOLD = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf');
+
 const buildServiceHistoryPdf = (vehicle, records) =>
   new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    doc.registerFont('DejaVu', DEJAVU_FONT);
+    doc.registerFont('DejaVu-Bold', DEJAVU_FONT_BOLD);
+    doc.font('DejaVu');
     const chunks = [];
     doc.on('data', (chunk) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -717,14 +723,14 @@ const buildServiceHistoryPdf = (vehicle, records) =>
     const drawHeader = () => {
       let x = doc.page.margins.left;
       const y = doc.y;
-      doc.font('Helvetica-Bold').fontSize(10);
+      doc.font('DejaVu-Bold').fontSize(10);
       columns.forEach((column) => {
         const colWidth = pageWidth * column.width;
         doc.text(column.label, x, y, { width: colWidth });
         x += colWidth;
       });
       doc.moveDown(0.4);
-      doc.font('Helvetica');
+      doc.font('DejaVu');
     };
 
     drawHeader();

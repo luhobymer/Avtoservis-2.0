@@ -416,8 +416,11 @@ export const AuthProvider = ({ children }) => {
     };
     try {
       const response = await axiosInstance.put('/api/auth/profile', payload);
-      const updatedUser = response?.data?.user || { ...user, ...userData };
+      const updatedUser = response?.data?.user
+        ? { ...user, ...response.data.user }
+        : { ...user, ...userData };
       setUser(updatedUser);
+      setNeedsProfileSetup(!isProfileComplete(updatedUser));
       return updatedUser;
     } catch (err) {
       const msg =
