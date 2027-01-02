@@ -89,7 +89,7 @@ This audit lists unfinished / inconsistent / risky areas that affect feature com
 
 ---
 
-## 2) Priority 2C — Integrations (web push, reminders, Telegram/Viber)
+## 2) Priority 2C — Integrations (web push, reminders, Telegram)
 
 ### 2.1 Web Push (PWA)
 
@@ -148,11 +148,6 @@ This audit lists unfinished / inconsistent / risky areas that affect feature com
 - [NOTE] There is a separate `telegram-bot/` folder
   - This is outside web client/server scope, but is part of the repo and likely used for the actual bot runtime.
 
-### 2.4 Viber
-
-- [GAP] No Viber integration found in web client/server code
-  - Searches for `viber` in `server/**/*.js` and `client/src/**/*` returned no matches.
-
 ---
 
 ## 3) Quick recommendations (ordered)
@@ -169,7 +164,7 @@ This audit lists unfinished / inconsistent / risky areas that affect feature com
 4. Make reminder enable/disable server-driven (persist to DB) or remove toggle
    - `client/src/pages/Reminders.jsx` + server scheduler.
 
-5. Decide and implement Viber integration or remove from roadmap for now.
+5. Viber integration is out of scope — the Bot API is paid; Telegram bot remains the only messenger integration.
 
 ---
 

@@ -68,7 +68,7 @@ PWA як продукт може деплоїтись як **статичні ф
 - Appointments + Appointment details (створення/редагування) — **GAP** (є в Web, але parity по “шляхам з нотифікацій”, completion flow, статуси і UX треба E2E).
 - Service records + details — **OK/GAP** (базово є, але в Mobile є більш “мобільний” UX і інші entrypoints).
 - Service Book (сервісна книга як окремий розділ/екран) — **MISSING** у Web як окремий розділ (див. 3.1.1).
-- Profile — **GAP** (у Mobile є налаштування нотифікацій, інтеграцій Telegram/Viber, перемикач мови, темна тема).
+- Profile — **GAP** (у Mobile є налаштування нотифікацій, інтеграції Telegram, перемикач мови, темна тема).
 - Admin panel — **OK** (але нові адмін-фічі **не пріоритезуємо**, див. 1.4).
 - Notifications — **GAP** (у Mobile список комбінує notifications + reminders і має swipe actions; у Web це рознесено).
 - My mechanics / clients / services / parts — **OK/GAP** (сторінки є; потрібна перевірка parity по нюансах). Контакти (phonebook): **додали у Web** через Contact Picker API + fallback.
@@ -183,7 +183,6 @@ PWA як продукт може деплоїтись як **статичні ф
   - **[OK]** Notification settings UI у Web (збереження у `user_settings`).
   - **[OK]** Integration settings UI у Web (Telegram) (збереження у `user_settings`).
   - **[GAP]** Повна прив’язка Telegram акаунта (connect/disconnect/status) — потрібна окрема фаза інтеграцій.
-  - **[GAP]** Viber інтеграція — відкладено на окрему фазу інтеграцій.
   - **[OK]** Language/appearance (dark mode) застосовується глобально у Web (на основі `user_settings`).
   - **[OK]** 2FA у Web є (компонент `TwoFactorAuth`).
 
@@ -360,7 +359,7 @@ PWA як продукт може деплоїтись як **статичні ф
 
 #### 3.1.5. Profile parity (налаштування як у Mobile)
 - [x] Notification settings UI (як у Mobile `NotificationSettings`).
-- [x] Integration settings UI (Telegram) (як у Mobile `IntegrationSettings`) (Viber відкладено).
+- [x] Integration settings UI (Telegram) (як у Mobile `IntegrationSettings`).
 - [x] Language switcher / appearance (dark mode) parity (збереження у `user_settings` + глобальне застосування).
 
 #### 3.1.6. Інтеграції (після завершення parity)
@@ -377,11 +376,6 @@ Telegram (повна прив’язка акаунта)
 - [ ] Web UI:
   - [ ] поле для введення code + кнопки connect/disconnect
   - [ ] відображати статус прив’язки
-
-Viber (відкладено)
-- [ ] Визначити механізм прив’язки (номер/код/бот).
-- [ ] Додати бекенд-ендпойнти connect/disconnect/status.
-- [ ] Додати UI у Web профілі.
 
 #### 3.2. OCR і робота з фото
 - [x] Визначити, де OCR має жити:
