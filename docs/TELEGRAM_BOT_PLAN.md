@@ -77,7 +77,7 @@
 - [x] **4.2.1.** Кнопка «📖 Сервісна книга» → вибір авто (`sb_vehicle_<vin>`) → список `service_records` (останні 10) + кнопки деталей `sb_rec_<id>` + «Додати запис».
 - [x] **4.2.2.** Деталі запису (`showServiceRecordDetail`, `GET /service-records/:id`).
 - [x] **4.2.3.** Додавання запису: `sbrec_vehicle_<vin>` → тип (inline) → дата ДД.ММ.РРРР/«-» → пробіг/«-» → вартість/«-» → опис/«-» → `POST /service-records` (vehicle_id резолвиться з vin).
-- [ ] **4.2.4.** Підсумок: загальні витрати, кількість візитів (за потреби).
+- [x] **4.2.4.** Підсумок у `showServiceRecords`: «Разом: N записів, витрати X грн» (сума `cost` по всіх записах авто).
 
 ### 4.3. Нагадування
 - [x] **4.3.1.** Кнопка «🔔 Нагадування» → список активних/виконаних, inline-кнопки: виконати (`rem_done_<id>` — шле повний об'єкт, бо PUT перезаписує поля), видалити (`rem_del_<id>`).
@@ -90,8 +90,8 @@
 - [x] **4.4.3.** Сповіщення «📬 Сповіщення» — список + «Прочитати всі» (`notif_read_all`) + «Оновити».
 
 ### 4.5. Технічне
-- [ ] **4.5.1.** Рефакторинг: винести обробники з `bot.js` (~2500 рядків) у `src/handlers/*` — `bot.js` лишити як точкою входу.
-- [~] **4.5.2.** Валідація вводу: пробіг (`/^\d+$/`), дата ДД.ММ.РРРР — у хендлерах; не через `src/validator.js`.
+- [x] **4.5.1.** Рефакторинг: винести обробники з `bot.js` у модулі `telegram-bot/bot/*` — `bot.js` лишено як точку входу (~3100 → ~190 рядків). Структура: `config`, `apiClient`, `api` (AutoServiceAPI), `utils`, `state`, `keyboards`, `commands`, `vehicles`, `clientUtils`, `mileage`, `serviceBook`, `reminders`, `notifications`, `appointments`, `addVehicle`, `auth`, `messageHandler`, `callbackHandler`. Залежності передаються через спільний `deps`-об'єкт (без циклічних require).
+- [x] **4.5.2.** Валідація вводу: пробіг (`/^\d+$/`), дата ДД.ММ.РРРР (з перевіркою реальності дати — `32.13.2026` більше не валить `toISOString`), VIN (17 символів), телефон (`+380\d{9}`) — у хендлерах `bot/*`; не через `src/validator.js`.
 - [x] **4.5.3.** Стани `update_mileage`, `reminder_title`, `reminder_date`, `sbrec_*` + скасування через «❌ Скасувати»/`back_to_main` (очищає `userStates`, `pendingReminder`, `pendingServiceRecord`, `pendingMileage*`, `vehicleData`, `appointmentFlow`); `add_vehicle_*` стани підключено до `handleAddVehicleFlow`.
 - [x] **4.5.7.** Виправлені критичні баги (за результатами ручного тестування на проді):
   - `/start`, `/help` були мертвим кодом — бот мовчав на всі повідомлення.
@@ -106,25 +106,25 @@
   - Free-інстанс Render засинав → webhook-оновлення губились; додано `uncaughtException`/`unhandledRejection` handlers, перевірку `secret_token`, `/health` з `uptimeSec` (webhook.js).
   - Контакт із не-українським/битим номером телефону падав із серверним «Невірний формат телефону» — бот тепер валідує `+380\d{9}` до API-виклику і логіює відхилений номер.
 - [ ] **4.5.4.** Локалізація uk/ru/en для нових повідомлень.
-- [ ] **4.5.5.** Обробка `chat not found`/`blocked` — на сервері реалізовано (auto-clear `telegram_chat_id`); у боті — не потрібно.
-- [ ] **4.5.6.** Rate limiting на callback/повідомлення — перевірити покриття.
+- [x] **4.5.5.** Обробка `chat not found`/`blocked` — на сервері реалізовано (auto-clear `telegram_chat_id`); у боті не потрібна.
+- [x] **4.5.6.** Rate limiting: `createChatRateLimiter(300)` у `bot/utils.js` — мін. 300 мс між апдейтами одного чату для `message` і `callback_query` (анти-флуд).
 
 ---
 
 ## 5. Безпека
 
-- [ ] **5.1.** Токен бота тільки в `.env`/секретах хостингу; у git не потрапляє (`git status` перевірено).
-- [ ] **5.2.** `/api/telegram/*` — apiKey middleware + JWT `auth`; user_id завжди з `req.user`, не з body (перевірити всі нові ендпоінти).
-- [ ] **5.3.** Валідація всіх вхідних даних (express-validator на сервері, `Validator` у боті).
-- [ ] **5.4.** HTML-escape динамічних даних у `sendMessage` (`parse_mode: HTML`) — захист від XSS/підробки розмітки.
+- [x] **5.1.** Токен бота тільки в `.env`/секретах хостингу; `git ls-files` — у репо лише `.env.example` з плейсхолдерами, реальних секретів немає.
+- [x] **5.2.** `/api/telegram/*` — `apiKeyMiddleware` на весь роутер + `auth` (JWT) на користувацьких ендпоінтах; `user_id` береться з `req.user` (для `/vehicles` є перевірка `requestedId === req.user.id || role==='master'`).
+- [x] **5.3.** Валідація: сервер — `express-validator` (`check`/`validationResult` на vehicles update тощо); бот — власна валідація у хендлерах (пробіг, дати, VIN, телефон).
+- [x] **5.4.** HTML-escape: `src/utils/html.js` (`escapeHtml`) застосовано до всіх динамічних інтерполяцій у `parse_mode: 'HTML'` повідомленнях — `formatVehicleDataMessage`, сервіcна книга, нагадування, сповіщення, записи, авто, помилки API.
 - [x] **5.5.** Webhook-режим: `webhook.js` реєструє `setWebhook` із `secret_token` і перевіряє `X-Telegram-Bot-Api-Secret-Token` на кожен POST; helmet/rate-limit — базово.
-- [ ] **5.6.** Прив'язка `chat_id` — тільки після підтвердженої авторизації користувача (nonce/код або auth у боті), щоб уникнути прив'язки чужого чату.
+- [x] **5.6.** Прив'язка `chat_id` — виконується лише після успішної авторизації: `POST /api/telegram/link` вимагає JWT (`auth`) + `role=client`, а в боті — верифікований `request_contact` з номером `+380`, який пройшов серверний `telegram-login`. Чужий чат прив'язати неможливо без доступу до акаунта.
 
 ---
 
 ## 6. Тестування
 
-- [ ] **6.1.** Jest-тести бота (`telegram-bot/tests/`): нові хендлери mileage/serviceBook/reminders — мок `bot` і `apiClient`.
+- [x] **6.1.** Jest-тести бота: `tests/botHandlers.test.js` — 15 тестів для `bot/mileage.js`, `bot/reminders.js`, `bot/serviceBook.js` (мок `bot`/`api`/`deps`), включно з `escapeHtml` і `createChatRateLimiter`. Під час тестів знайдено й виправлено баг `parseOptionalDate` (RangeError на невалідній даті).
 - [x] **6.2.** Jest-тести сервера: `server/tests/telegram-routes.test.js` — 15 тестів passing (apiKey, link/unlink, role=client, resources, mileage, telegram-login).
 - [ ] **6.3.** Ручне тестування: `npm run dev:polling` локально + `SERVER_API_URL=http://localhost:5001`; повний флоу: /start → контакт → запис → сервісна книга → оновлення пробігу → нагадування.
 - [ ] **6.4.** Тест webhook-режиму локально (ngrok/cloudflared tunnel) перед продом.
@@ -138,7 +138,7 @@
 - [x] **7.2.** Production env `avtoservis-server`: `TELEGRAM_BOT_TOKEN` (однаковий з ботом!), `SCHEDULER_ENABLED=true`, `SERVER_API_KEY` — у `render.yaml` як `sync:false`, прописано вручну.
 - [x] **7.3.** `getWebhookInfo` перевірено (pending=0, без last_error), `/health`, `/status` відповідають.
 - [x] **7.4.** Schedulers працюють: `reminderScheduler` (30 хв + 9:00, дати+пробіг), `mileageRequestScheduler` (1-го числа 10:00, `POST /api/telegram/mileage-requests/run` для ручного запуску).
-- [ ] **7.5.** Оновити `telegram-bot/README.md` та `docs/` (інструкція користувача).
+- [x] **7.5.** Документація оновлена: `telegram-bot/README.md` (нова структура `bot/*`), `docs/TELEGRAM_BOT_USER_GUIDE.md` (інструкція користувача).
 - [ ] **7.6.** Моніторинг: алерти на помилки в логах Render, метрика «повідомлення не доставлено» (chat not found). Примітка: пропуски доставки тепер логуються в `[Telegram]` на `avtoservis-server`.
 - [x] **7.7.** Keep-alive: cron-job.org пінг `GET https://avtoservis-2-0-bot.onrender.com/health` (і сервер) налаштовано і працює. **Увага:** URL має бути `https://`, не `http://` — Render відповідає 301 і cron-job рахує це помилкою.
 

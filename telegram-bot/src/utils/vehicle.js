@@ -1,4 +1,6 @@
 // src/utils/vehicle.js
+const { escapeHtml } = require('./html');
+const esc = escapeHtml;
 
 // Форматування державного номерного знаку (вивід для користувача)
 function formatLicensePlate(licensePlate) {
@@ -64,27 +66,27 @@ function formatVehicleDataMessage(vehicle = {}, missingFields = []) {
   if (make || model || vehicle.year || vehicle.vin || vehicle.color || vehicle.mileage || vehicle.engine || vehicle.engineCapacity || vehicle.fuel || vehicle.fuelType || vehicle.transmission || vehicle.drive || vehicle.driveType || vehicle.body || vehicle.bodyType || vehicle.ownersCount !== undefined || vehicle.registrationDate || vehicle.lastServiceDate || vehicle.last_service_date || vehicle.nextServiceDueKm || vehicle.next_service_due_km) {
     message += '✅ <b>Знайдені дані:</b>\n\n';
     if (make || model) {
-      message += `🚗 ${make} ${model} ${vehicle.year ? `(${vehicle.year})` : ''}\n`;
+      message += `🚗 ${esc(make)} ${esc(model)} ${vehicle.year ? `(${esc(vehicle.year)})` : ''}\n`;
     }
-    if (formattedLicensePlate) message += `🚙 Держномер: <b>${formattedLicensePlate}</b>\n`;
-    if (vehicle.vin) message += `🔢 VIN: ${vehicle.vin}\n`;
-    if (vehicle.color) message += `🎨 Колір: ${vehicle.color}\n`;
-    if (vehicle.mileage) message += `📊 Пробіг: ${vehicle.mileage} км\n`;
+    if (formattedLicensePlate) message += `🚙 Держномер: <b>${esc(formattedLicensePlate)}</b>\n`;
+    if (vehicle.vin) message += `🔢 VIN: ${esc(vehicle.vin)}\n`;
+    if (vehicle.color) message += `🎨 Колір: ${esc(vehicle.color)}\n`;
+    if (vehicle.mileage) message += `📊 Пробіг: ${esc(vehicle.mileage)} км\n`;
 
     if (vehicle.engine || vehicle.engineCapacity) {
       const engineStr = vehicle.engine ? String(vehicle.engine) : '';
       const capacity = vehicle.engineCapacity ? `${vehicle.engineCapacity} л` : '';
       const combined = [engineStr, capacity].filter(Boolean).join(' · ');
-      if (combined) message += `🛠️ Двигун: ${combined}\n`;
+      if (combined) message += `🛠️ Двигун: ${esc(combined)}\n`;
     }
-    if (vehicle.fuel || vehicle.fuelType) message += `⛽ Паливо: ${vehicle.fuel || vehicle.fuelType}\n`;
-    if (vehicle.transmission) message += `⚙️ Трансмісія: ${vehicle.transmission}\n`;
-    if (vehicle.drive || vehicle.driveType) message += `🧭 Привід: ${vehicle.drive || vehicle.driveType}\n`;
-    if (vehicle.body || vehicle.bodyType) message += `🚘 Тип кузова: ${vehicle.body || vehicle.bodyType}\n`;
-    if (vehicle.ownersCount !== undefined) message += `👥 Кількість власників: ${vehicle.ownersCount}\n`;
-    if (vehicle.registrationDate) message += `🗓️ Дата реєстрації: ${vehicle.registrationDate}\n`;
-    if (vehicle.lastServiceDate || vehicle.last_service_date) message += `🛠️ Останнє ТО: ${vehicle.lastServiceDate || vehicle.last_service_date}\n`;
-    if (vehicle.nextServiceDueKm || vehicle.next_service_due_km) message += `📅 Наступне ТО: через ${vehicle.nextServiceDueKm || vehicle.next_service_due_km} км\n`;
+    if (vehicle.fuel || vehicle.fuelType) message += `⛽ Паливо: ${esc(vehicle.fuel || vehicle.fuelType)}\n`;
+    if (vehicle.transmission) message += `⚙️ Трансмісія: ${esc(vehicle.transmission)}\n`;
+    if (vehicle.drive || vehicle.driveType) message += `🧭 Привід: ${esc(vehicle.drive || vehicle.driveType)}\n`;
+    if (vehicle.body || vehicle.bodyType) message += `🚘 Тип кузова: ${esc(vehicle.body || vehicle.bodyType)}\n`;
+    if (vehicle.ownersCount !== undefined) message += `👥 Кількість власників: ${esc(vehicle.ownersCount)}\n`;
+    if (vehicle.registrationDate) message += `🗓️ Дата реєстрації: ${esc(vehicle.registrationDate)}\n`;
+    if (vehicle.lastServiceDate || vehicle.last_service_date) message += `🛠️ Останнє ТО: ${esc(vehicle.lastServiceDate || vehicle.last_service_date)}\n`;
+    if (vehicle.nextServiceDueKm || vehicle.next_service_due_km) message += `📅 Наступне ТО: через ${esc(vehicle.nextServiceDueKm || vehicle.next_service_due_km)} км\n`;
   }
 
   // Блок відсутніх даних

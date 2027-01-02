@@ -54,32 +54,63 @@ npm start
 ### Структура проекту:
 ```
 telegram-bot/
-├── bot.js                 # Головний файл бота
+├── bot.js                 # Точка входу: ініціалізація, команди /start /help тощо, збірка deps
+├── webhook.js             # Запуск webhook-сервера (режим BOT_MODE=webhook)
 ├── package.json          # Залежності
 ├── .env.example         # Приклад конфігурації
 ├── README.md           # Цей файл
 ├── logs/               # Логи
+├── bot/                # Модулі бота (рефакторинг з монолітного bot.js)
+│   ├── config.js       # Логер (winston), конфігурація, BOT_MODE
+│   ├── apiClient.js    # Axios-клієнт до серверного API (інтерсептори, API-ключ)
+│   ├── api.js          # AutoServiceAPI — усі запити до сервера
+│   ├── utils.js        # normalizePhone, CLIENT_ONLY_MESSAGE, isClientRole
+│   ├── state.js        # Тимчасові Maps/Set станів користувачів (userStates, vehicleData, pending* тощо)
+│   ├── keyboards.js    # Reply-клавіатури + getMainKeyboard (динамічне меню)
+│   ├── commands.js     # BotCommands — /start, /help, «Мої записи», «Мої авто», «Профіль» тощо
+│   ├── vehicles.js     # Деталі авто, повна історія, запис на ТО, пошук за номером
+│   ├── clientUtils.js  # requireClientCredentials, sendVehiclePicker
+│   ├── mileage.js      # Оновлення пробігу (ввід, підтвердження зменшення)
+│   ├── serviceBook.js  # Сервісна книга: перегляд, деталі, додавання записів
+│   ├── reminders.js    # Нагадування: список, створення, checkMileageReminders
+│   ├── notifications.js# Сповіщення: список, «прочитати всі»
+│   ├── appointments.js # Деталі запису, скасування
+│   ├── addVehicle.js   # Багатокроковий флоу додавання автомобіля
+│   ├── auth.js         # Логін/реєстрація, processRegistration, обробник contact
+│   ├── messageHandler.js   # Головний bot.on('message'): стани флоу, меню, держномери
+│   └── callbackHandler.js  # bot.on('callback_query'): усі inline-кнопки
 ├── src/
 │   ├── userManager.js  # Управління користувачами
 │   ├── validator.js    # Валідація даних
-│   └── appointmentFlow.js # Потік запису
+│   ├── appointmentFlow.js # Потік запису
+│   └── utils/vehicle.js    # Форматування/нормалізація держномерів, VIN
 └── tests/              # Тести
 ```
 
 ### Основні компоненти:
 
-1. **BotCommands** - клас для обробки команд бота
-2. **AutoServiceAPI** - інтерфейс для взаємодії з сервером
-3. **AppointmentFlow** - управління потоком створення запису
-4. **UserManager** - управління даними користувачів
-5. **Validator** - валідація введених даних
+1. **bot.js** - точка входу: створює `bot`, `apiClient`, `appointmentFlow`, збирає `deps` і підключає всі хендлери
+2. **BotCommands** (`bot/commands.js`) - клас для обробки команд бота
+3. **AutoServiceAPI** (`bot/api.js`) - інтерфейс для взаємодії з сервером
+4. **AppointmentFlow** (`src/appointmentFlow.js`) - управління потоком створення запису
+5. **UserManager** (`src/userManager.js`) - управління даними користувачів
+6. **Validator** (`src/validator.js`) - валідація введених даних
+
+### Залежності між модулями
+
+Усі модулі `bot/*` — фабрики `createXHandlers(deps)`, які отримують спільний об'єкт `deps`
+(зібраний у `bot.js`): `bot`, `apiClient`, `config`, `logger`, `userManager`,
+`appointmentFlow`, `api` (AutoServiceAPI), `keyboards`, `getMainKeyboard`, `getUserRole`,
+`BotCommands`, Map-стани з `bot/state.js` та функції інших доменних модулів.
+Це уникає циклічних `require` — новий хендлер просто додається у `deps` і використовується
+іншими модулями через `deps.<name>`.
 
 ## 🔧 Розробка
 
 ### Додавання нових команд:
-1. Додайте метод в клас `BotCommands`
-2. Додайте обробник в `bot.onText()` або `bot.on('message')`
-3. Додайте кнопку в відповідну клавіатуру
+1. Додайте метод в клас `BotCommands` (`bot/commands.js`)
+2. Додайте обробник в `bot.onText()` (у `bot.js`) або в `switch` у `bot/messageHandler.js`
+3. Додайте кнопку в відповідну клавіатуру (`bot/keyboards.js` або inline у хендлері)
 
 ### Приклад нової команди:
 ```javascript
