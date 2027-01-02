@@ -12,6 +12,7 @@ function createMockBot() {
     sendMessage: jest.fn(async () => ({ message_id: 1 })),
     editMessageText: jest.fn(async () => ({})),
     deleteMessage: jest.fn(async () => ({})),
+    sendDocument: jest.fn(async () => ({})),
     answerCallbackQuery: jest.fn(async () => ({}))
   };
 }
@@ -170,9 +171,17 @@ describe('service book handlers', () => {
     state = createStateMaps();
     api = {
       getServiceRecords: jest.fn(async () => []),
-      getUserVehicles: jest.fn(async () => [{ id: 7, vin: 'VIN123', make: 'Toyota', model: 'Camry', year: 2020 }]),
+      getUserVehicles: jest.fn(async () => [{ id: 7, vin: 'VIN123', make: 'Toyota', model: 'Camry', year: 2020, mileage: 80000 }]),
       getServiceRecord: jest.fn(async () => null),
-      createServiceRecord: jest.fn(async () => ({}))
+      createServiceRecord: jest.fn(async () => ({})),
+      getServices: jest.fn(async () => [
+        { id: 's1', name: 'Заміна оливи', price: 1200, category_id: 'c1' },
+        { id: 's2', name: 'Діагностика', price: 500, category_id: 'c1' },
+        { id: 's3', name: 'Шиномонтаж', price: 800, category_id: null }
+      ]),
+      getServiceCategories: jest.fn(async () => [
+        { id: 'c1', name: 'Планове ТО' }
+      ])
     };
     deps = {
       bot,
@@ -219,6 +228,83 @@ describe('service book handlers', () => {
     await handlers.handleServiceRecordStep(CHAT_ID, '10.01.2026');
     expect(state.userStates.get(CHAT_ID)).toBe('sbrec_mileage');
     expect(state.pendingServiceRecord.get(CHAT_ID).service_date).toBe('2026-01-10T00:00:00.000Z');
+  });
+
+  test('handleServiceRecordStep accepts date with time', async () => {
+    state.userStates.set(CHAT_ID, 'sbrec_date');
+    state.pendingServiceRecord.set(CHAT_ID, { vin: 'VIN123', service_type: 'ТО' });
+    await handlers.handleServiceRecordStep(CHAT_ID, '10.01.2026 14:30');
+    expect(state.userStates.get(CHAT_ID)).toBe('sbrec_mileage');
+    expect(state.pendingServiceRecord.get(CHAT_ID).service_date).toBe('2026-01-10T14:30:00.000Z');
+  });
+
+  test('startServiceRecordCategory renders categories and stores catalog', async () => {
+    await handlers.startServiceRecordCategory(CHAT_ID, 'VIN123');
+    const pending = state.pendingServiceRecord.get(CHAT_ID);
+    expect(pending.vin).toBe('VIN123');
+    expect(pending.vehicle_mileage).toBe(80000);
+    expect(pending.services).toHaveLength(3);
+    const text = lastSentText(bot);
+    expect(text).toContain('категорію');
+    const keyboard = bot.sendMessage.mock.calls.at(-1)[2].reply_markup.inline_keyboard;
+    expect(JSON.stringify(keyboard)).toContain('sbrec_cat_c1');
+  });
+
+  test('service selection toggles and finish asks for date', async () => {
+    await handlers.startServiceRecordCategory(CHAT_ID, 'VIN123');
+    await handlers.showServiceList(CHAT_ID, 'c1', null);
+    await handlers.toggleCatalogService(CHAT_ID, 's1', 42);
+    await handlers.toggleCatalogService(CHAT_ID, 's2', 42);
+    const pending = state.pendingServiceRecord.get(CHAT_ID);
+    expect(Object.keys(pending.selected)).toHaveLength(2);
+    await handlers.finishServiceSelection(CHAT_ID);
+    expect(state.userStates.get(CHAT_ID)).toBe('sbrec_date');
+    expect(pending.service_type).toBe('Заміна оливи, Діагностика');
+    expect(pending.default_cost).toBe(1700);
+  });
+
+  test('finishServiceSelection without selection asks to pick service', async () => {
+    state.pendingServiceRecord.set(CHAT_ID, { vin: 'VIN123', services: [], categories: [], selected: {} });
+    await handlers.finishServiceSelection(CHAT_ID);
+    expect(lastSentText(bot)).toContain('хоча б одну послугу');
+    expect(state.userStates.get(CHAT_ID)).not.toBe('sbrec_date');
+  });
+
+  test('custom service name moves flow to date step', async () => {
+    state.pendingServiceRecord.set(CHAT_ID, { vin: 'VIN123', services: [], categories: [], selected: {} });
+    await handlers.startCustomService(CHAT_ID);
+    expect(state.userStates.get(CHAT_ID)).toBe('sbrec_custom_name');
+    await handlers.handleServiceRecordStep(CHAT_ID, 'Кастомна послуга');
+    expect(state.userStates.get(CHAT_ID)).toBe('sbrec_date');
+    expect(state.pendingServiceRecord.get(CHAT_ID).service_type).toBe('Кастомна послуга');
+    expect(state.pendingServiceRecord.get(CHAT_ID).custom_name).toBe('Кастомна послуга');
+  });
+
+  test('full flow creates record with performed_by and cost', async () => {
+    state.userStates.set(CHAT_ID, 'sbrec_date');
+    state.pendingServiceRecord.set(CHAT_ID, {
+      vin: 'VIN123',
+      service_type: 'Заміна оливи',
+      default_cost: 1200,
+      vehicle_mileage: 80000
+    });
+    await handlers.handleServiceRecordStep(CHAT_ID, '10.01.2026');
+    await handlers.handleServiceRecordStep(CHAT_ID, '-'); // mileage -> поточний пробіг
+    expect(state.pendingServiceRecord.get(CHAT_ID).mileage).toBe(80000);
+    await handlers.handleServiceRecordStep(CHAT_ID, 'Іван Петренко');
+    await handlers.handleServiceRecordStep(CHAT_ID, '-'); // cost -> сума каталогу
+    await handlers.handleServiceRecordStep(CHAT_ID, 'Заміна оливи та фільтра');
+    expect(api.createServiceRecord).toHaveBeenCalledWith(
+      expect.objectContaining({
+        vehicle_id: 7,
+        service_type: 'Заміна оливи',
+        mileage: 80000,
+        performed_by: 'Іван Петренко',
+        cost: 1200,
+        description: 'Заміна оливи та фільтра'
+      }),
+      'tok'
+    );
   });
 });
 

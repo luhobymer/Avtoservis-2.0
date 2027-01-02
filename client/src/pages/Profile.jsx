@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/useAuth';
 import { UA_REGION_NAMES, getCitiesByRegion } from '../data/uaRegionsCities';
 import TwoFactorAuth from '../components/TwoFactorAuth';
+import GoogleDriveBackup from '../components/GoogleDriveBackup';
 import { getUserSettings, updateUserSettings } from '../api/dao/userSettingsDao';
 import {
   Container,
@@ -790,6 +791,12 @@ const Profile = () => {
                       disabled={settingsSaving}
                       sx={{ mb: 0 }}
                     />
+                  </Paper>
+                </Grid>
+
+                <Grid item xs={12}>
+                  <Paper variant="outlined" sx={{ p: 2 }}>
+                    <GoogleDriveBackup />
                   </Paper>
                 </Grid>
 

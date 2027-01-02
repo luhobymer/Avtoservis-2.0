@@ -42,6 +42,7 @@ const ocrRoutes = require('./routes/ocr');
 const maintenanceRoutes = require('./routes/maintenance');
 const insuranceRoutes = require('./routes/insurance');
 const webPushRoutes = require('./routes/webPush');
+const driveRoutes = require('./routes/drive');
 const { getDb } = require('./db/d1');
 
 const app = express();
@@ -109,6 +110,7 @@ app.use('/api/ocr', ocrRoutes);
 app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/insurance', insuranceRoutes);
 app.use('/api/web-push', webPushRoutes);
+app.use('/api/drive', driveRoutes);
 
 // Роут для Telegram-бота
 const telegramRoutes = require('./routes/telegram');

@@ -84,6 +84,13 @@ function createAutoServiceAPI(apiClient, config) {
       return response.data;
     }
 
+    static async getServiceCategories(token) {
+      const response = await apiClient.get('/api/telegram/service-categories', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      return response.data;
+    }
+
     static async getServiceStations() {
       const response = await apiClient.get('/api/telegram/stations');
       return response.data;
@@ -202,6 +209,23 @@ function createAutoServiceAPI(apiClient, config) {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       return response.data;
+    }
+
+    static async getServiceHistoryPdf(vin, token) {
+      const response = await apiClient.get(
+        `/api/reports/service-history/${encodeURIComponent(vin)}`,
+        {
+          headers: { 'Authorization': `Bearer ${token}` },
+          responseType: 'arraybuffer',
+          timeout: 30000
+        }
+      );
+      const disposition = response.headers['content-disposition'] || '';
+      const match = disposition.match(/filename="?([^";]+)"?/);
+      return {
+        buffer: Buffer.from(response.data),
+        filename: match ? match[1] : `service-book-${vin}.pdf`
+      };
     }
 
     static async getServiceRecord(id, token) {

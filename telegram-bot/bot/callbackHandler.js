@@ -28,8 +28,13 @@ function registerCallbackHandler(bot, deps) {
     confirmMileageUpdate,
     showServiceRecords,
     showServiceRecordDetail,
-    startServiceRecordType,
-    handleServiceRecordType,
+    startServiceRecordCategory,
+    renderServiceCategories,
+    showServiceList,
+    toggleCatalogService,
+    finishServiceSelection,
+    startCustomService,
+    exportServiceBookPdf,
     handleServiceBook,
     startReminderCreation,
     handleReminderType,
@@ -344,11 +349,27 @@ function registerCallbackHandler(bot, deps) {
           }
           else if (data.startsWith('sbrec_vehicle_')) {
             const vin = data.replace('sbrec_vehicle_', '');
-            await startServiceRecordType(chatId, vin);
+            await startServiceRecordCategory(chatId, vin);
           }
-          else if (data.startsWith('sbrec_type_')) {
-            const type = decodeURIComponent(data.replace('sbrec_type_', ''));
-            await handleServiceRecordType(chatId, type);
+          else if (data === 'sbrec_back_cats') {
+            await renderServiceCategories(chatId, messageId);
+          }
+          else if (data.startsWith('sbrec_cat_')) {
+            const categoryKey = data.replace('sbrec_cat_', '');
+            await showServiceList(chatId, decodeURIComponent(categoryKey), messageId);
+          }
+          else if (data === 'sbrec_svc_done') {
+            await finishServiceSelection(chatId);
+          }
+          else if (data.startsWith('sbrec_svc_')) {
+            const serviceId = decodeURIComponent(data.replace('sbrec_svc_', ''));
+            await toggleCatalogService(chatId, serviceId, messageId);
+          }
+          else if (data === 'sbrec_custom') {
+            await startCustomService(chatId);
+          }
+          else if (data === 'sbrec_export_pdf') {
+            await exportServiceBookPdf(chatId);
           }
           else if (data === 'back_to_service_book') {
             const vin = lastServiceBookVin.get(chatId);

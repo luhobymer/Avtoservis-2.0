@@ -677,60 +677,13 @@ exports.deleteServiceRecord = async (req, res) => {
   }
 };
 
-exports.exportServiceHistoryPdf = async (req, res) => {
-  try {
-    if (!req.user || !req.user.id) {
-      return res.status(401).json({ msg: 'Unauthorized' });
-    }
-
-    const vin = req.params && req.params.vin ? String(req.params.vin).trim() : '';
-    if (!vin) {
-      return res.status(400).json({ message: 'VIN is required' });
-    }
-
-    const db = await getDb();
-    const vehicleColumns = await getVehicleColumnMap(db);
-    if (!vehicleColumns.vinColumn) {
-      return res.status(400).json({ message: 'VIN is not available' });
-    }
-
-    const vehicleSelect = getVehicleSelectParts(vehicleColumns);
-    const isMaster = isMasterRole(req.user);
-    const vehicleSql = `SELECT v.id, v.user_id,
-        ${vehicleSelect.vin},
-        ${vehicleSelect.brand},
-        ${vehicleSelect.make},
-        ${vehicleSelect.model},
-        ${vehicleSelect.year},
-        ${vehicleSelect.license}
-      FROM vehicles v
-      WHERE v.${vehicleColumns.vinColumn} = ?${isMaster ? '' : ' AND v.user_id = ?'}
-      LIMIT 1`;
-    const vehicle = isMaster
-      ? await db.prepare(vehicleSql).get(vin)
-      : await db.prepare(vehicleSql).get(vin, req.user.id);
-
-    if (!vehicle) {
-      return res.status(404).json({ message: 'Vehicle not found' });
-    }
-
-    const recordsOwnerId = isMaster ? vehicle.user_id || req.user.id : req.user.id;
-    const records = await db
-      .prepare(
-        `SELECT sr.*
-      FROM service_records sr
-      WHERE sr.vehicle_id = ?
-        AND sr.user_id = ?
-      ORDER BY sr.service_date DESC`
-      )
-      .all(vehicle.id, recordsOwnerId);
-
-    const filename = buildFilename(vehicle.vehicle_vin || vin, vehicle.vehicle_license_plate);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
-
+const buildServiceHistoryPdf = (vehicle, records) =>
+  new Promise((resolve, reject) => {
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
-    doc.pipe(res);
+    const chunks = [];
+    doc.on('data', (chunk) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
 
     const vehicleTitle = [vehicle.vehicle_make || vehicle.vehicle_brand, vehicle.vehicle_model]
       .filter(Boolean)
@@ -742,7 +695,7 @@ exports.exportServiceHistoryPdf = async (req, res) => {
     if (vehicleTitle) doc.text(`Авто: ${vehicleTitle}`);
     if (vehicle.vehicle_year) doc.text(`Рік: ${vehicle.vehicle_year}`);
     if (vehicle.vehicle_license_plate) doc.text(`Номер: ${vehicle.vehicle_license_plate}`);
-    doc.text(`VIN: ${vehicle.vehicle_vin || vin}`);
+    doc.text(`VIN: ${vehicle.vehicle_vin || ''}`);
     doc.moveDown();
 
     if (!records.length) {
@@ -811,6 +764,65 @@ exports.exportServiceHistoryPdf = async (req, res) => {
     });
 
     doc.end();
+  });
+
+exports.buildServiceHistoryPdf = buildServiceHistoryPdf;
+exports.buildServiceHistoryFilename = buildFilename;
+
+exports.exportServiceHistoryPdf = async (req, res) => {
+  try {
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ msg: 'Unauthorized' });
+    }
+
+    const vin = req.params && req.params.vin ? String(req.params.vin).trim() : '';
+    if (!vin) {
+      return res.status(400).json({ message: 'VIN is required' });
+    }
+
+    const db = await getDb();
+    const vehicleColumns = await getVehicleColumnMap(db);
+    if (!vehicleColumns.vinColumn) {
+      return res.status(400).json({ message: 'VIN is not available' });
+    }
+
+    const vehicleSelect = getVehicleSelectParts(vehicleColumns);
+    const isMaster = isMasterRole(req.user);
+    const vehicleSql = `SELECT v.id, v.user_id,
+        ${vehicleSelect.vin},
+        ${vehicleSelect.brand},
+        ${vehicleSelect.make},
+        ${vehicleSelect.model},
+        ${vehicleSelect.year},
+        ${vehicleSelect.license}
+      FROM vehicles v
+      WHERE v.${vehicleColumns.vinColumn} = ?${isMaster ? '' : ' AND v.user_id = ?'}
+      LIMIT 1`;
+    const vehicle = isMaster
+      ? await db.prepare(vehicleSql).get(vin)
+      : await db.prepare(vehicleSql).get(vin, req.user.id);
+
+    if (!vehicle) {
+      return res.status(404).json({ message: 'Vehicle not found' });
+    }
+
+    const recordsOwnerId = isMaster ? vehicle.user_id || req.user.id : req.user.id;
+    const records = await db
+      .prepare(
+        `SELECT sr.*
+      FROM service_records sr
+      WHERE sr.vehicle_id = ?
+        AND sr.user_id = ?
+      ORDER BY sr.service_date DESC`
+      )
+      .all(vehicle.id, recordsOwnerId);
+
+    const filename = buildFilename(vehicle.vehicle_vin || vin, vehicle.vehicle_license_plate);
+    const pdfBuffer = await buildServiceHistoryPdf(vehicle, records || []);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
+    res.send(pdfBuffer);
   } catch (err) {
     logger.error('Export service history PDF error:', err);
     res.status(500).json({ message: 'Помилка сервера' });

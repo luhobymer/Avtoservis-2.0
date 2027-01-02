@@ -67,6 +67,20 @@ router.post(
 // Маршрути для роботи з послугами
 router.get('/services', telegramController.getAllServices);
 
+// Категорії послуг для багатокрокового флоу сервісної книги в боті
+router.get('/service-categories', async (req, res) => {
+  try {
+    const { getDb } = require('../db/d1');
+    const db = await getDb();
+    const rows = await db
+      .prepare('SELECT id, name FROM service_categories ORDER BY name')
+      .all();
+    return res.json(Array.isArray(rows) ? rows : []);
+  } catch (err) {
+    return res.status(500).json({ message: 'Помилка сервера' });
+  }
+});
+
 // Маршрути для роботи зі станціями обслуговування
 router.get('/stations', telegramController.getAllStations);
 
