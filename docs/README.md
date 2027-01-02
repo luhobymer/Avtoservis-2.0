@@ -13,12 +13,10 @@
 - Web UX аудит: [WEB_UX_AUDIT.md](./WEB_UX_AUDIT.md)
 - Опис екранів і функціоналу: [screens-and-functionality.md](./screens-and-functionality.md)
 
-## Месенджер-боти
+## Telegram-бот
 
 - План Telegram-бота (прод, активний): [TELEGRAM_BOT_PLAN.md](./TELEGRAM_BOT_PLAN.md)
 - Інструкція користувача Telegram-бота: [TELEGRAM_BOT_USER_GUIDE.md](./TELEGRAM_BOT_USER_GUIDE.md)
-- План Viber-бота: [VIBER_BOT_PLAN.md](./VIBER_BOT_PLAN.md)
-- План WhatsApp-бота: [WHATSAPP_BOT_PLAN.md](./WHATSAPP_BOT_PLAN.md)
 
 ## Продуктова Політика
 
